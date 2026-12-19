@@ -2,7 +2,7 @@
 
 Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reutilizarse cambiando únicamente la configuración. Incluye web pública para los invitados y un panel privado instalable como PWA para los novios.
 
-> **Estado:** Fases 1, 2 y 3 completadas (base del frontend, sistema de diseño, PWA, esquema SQL con RLS, workflows de automatización y web pública completa salvo RSVP y Música, que llegan en la Fase 4). El resto de fases se detallan en la [hoja de ruta](#hoja-de-ruta).
+> **Estado:** Fases 1 a 4 completadas (base del frontend, sistema de diseño, PWA, esquema SQL con RLS, workflows de automatización, web pública completa, Edge Functions de RSVP/Spotify/recordatorio e integración de RSVP y Música). El resto de fases se detallan en la [hoja de ruta](#hoja-de-ruta).
 
 ---
 
@@ -45,6 +45,8 @@ La web estará disponible en `http://localhost:5173` y el panel privado en `http
 | `npm run lint` | Ejecuta `oxlint`. |
 | `npm run typecheck` | Comprueba tipos sin generar archivos. |
 | `npm run test:schema` | Pruebas locales del esquema y las políticas RLS con PGlite (no necesita Docker ni Supabase). |
+| `npm run test:functions` | Pruebas de la lógica de RSVP: hash PBKDF2 del PIN, tokens HMAC, teléfonos y utilidades (Node). |
+| `npm test` | Ejecuta `test:schema` y `test:functions`. |
 | `npm run pwa:assets` | Regenera los iconos PWA a partir de `public/favicon.svg`. |
 
 ---
@@ -106,18 +108,27 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 ├─ src/
 │  ├─ components/
 │  │  ├─ layout/                 # RootLayout, SiteHeader (menú móvil), SiteFooter
+│  │  ├─ rsvp/                   # RsvpAuthCard y RsvpForm
+│  │  ├─ music/                  # SongSearch, SongList y SongArt
 │  │  ├─ sections/               # Hero, Dónde y cuándo, Itinerario, RSVP, Música, Cápsula, FAQs
 │  │  └─ ui/                     # Reveal (framer-motion) y SectionHeading
 │  ├─ config/weddingConfig.ts    # Toda la configuración de la boda
-│  ├─ hooks/                     # useCountdown y useDocumentMeta
-│  ├─ lib/                       # dates, ics, clipboard, supabase, sections, cn, database.types
+│  ├─ hooks/                     # useCountdown, useDocumentMeta y useIsVisible
+│  ├─ lib/                       # dates, ics, clipboard, supabase, env, rsvp, spotify, music, sections, database.types
 │  ├─ pages/                     # HomePage, AdminPage (lazy), NotFoundPage
 │  ├─ App.tsx                    # Router + MotionConfig/LazyMotion
 │  ├─ index.css                  # Tailwind + tokens de diseño + componentes
 │  └─ main.tsx                   # Entrada, fuentes y estilos
 ├─ supabase/
 │  ├─ schema.sql                 # Tablas, RLS, funciones RPC, Storage y Realtime
-│  └─ tests/schema.test.mjs      # Pruebas locales de esquema y RLS (PGlite)
+│  ├─ functions/
+│  │  ├─ _shared/                # rsvp.ts (PIN/tokens) y http.ts (CORS/respuestas)
+│  │  ├─ rsvp-auth/              # Login con teléfono + PIN, leer y guardar RSVP
+│  │  ├─ spotify-search/         # Proxy de búsqueda (Client Credentials)
+│  │  └─ reminder-email/         # Recordatorio por email con Resend (cron)
+│  └─ tests/
+│     ├─ schema.test.mjs         # Pruebas de esquema y RLS (PGlite)
+│     └─ rsvp-logic.test.mjs     # Pruebas de PIN, tokens y teléfonos (Node)
 ├─ .github/workflows/
 │  ├─ keep-alive.yml             # Ping a Supabase cada 3 días
 │  └─ reminder-email.yml         # Invoca reminder-email a diario (7 días antes)
@@ -143,8 +154,8 @@ El alias `@/` apunta a `src/`.
 
 Consulta [`.env.example`](.env.example). Resumen:
 
-- **Frontend (`VITE_*`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Son públicas y se incluyen en el bundle; nunca uses la clave `service_role` en el cliente.
-- **Edge Functions**: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`, `ADMIN_EMAIL`, `CRON_SECRET`, `RSVP_SESSION_SECRET`. Se configuran como secretos en Supabase, nunca en el frontend.
+- **Frontend (`VITE_*`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Son públicas y se incluyen en el bundle; nunca uses la clave `service_role` ni la secret key en el cliente. `VITE_SUPABASE_ANON_KEY` acepta tanto la clave legacy `anon` como la nueva *publishable* (`sb_publishable_...`). Las llamadas propias a Edge Functions envían la clave solo en la cabecera `apikey` (las claves nuevas no son JWT y fallarían en `Authorization`).
+- **Edge Functions**: `RSVP_SESSION_SECRET`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`, `CRON_SECRET` y, opcionalmente, `SITE_URL`, `RSVP_SESSION_TTL_SECONDS`, `ADMIN_EMAIL` y `SPOTIFY_REDIRECT_URI` (este último se usará en la Fase 6). Se configuran como secretos en Supabase, nunca en el frontend. `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta Supabase automáticamente en las funciones.
 - **GitHub Actions**: secretos del repositorio para los workflows de keep-alive y recordatorio.
 
 `.env` está ignorado por git; solo se versiona `.env.example` con valores vacíos o de ejemplo.
@@ -160,8 +171,8 @@ La home (`/`) se compone de secciones independientes en `src/components/sections
 | `HeroSection` | `#inicio` | Nombres, fecha, ciudad, ilustración en arco, cuenta atrás en vivo (`useCountdown`, se detiene al llegar a cero) y CTA que baja suavemente a la confirmación. |
 | `LocationsSection` | `#donde-y-cuando` | Tarjetas de ceremonia y celebración con enlace a Google Maps y botón que genera y descarga un `.ics` al vuelo (`src/lib/ics.ts`). |
 | `TimelineSection` | `#itinerario` | Línea de tiempo vertical minimalista con iconos de `lucide-react`. |
-| `RsvpPlaceholderSection` | `#confirmar` | Provisional: muestra la fecha límite y un aviso. Se sustituye en la Fase 4 por el acceso con teléfono + PIN. |
-| `MusicPlaceholderSection` | `#musica` | Provisional: se sustituye en la Fase 4 por el buscador y las votaciones. |
+| `RsvpSection` | `#confirmar` | Fecha límite, acceso con teléfono + PIN y formulario de confirmación (asistencia, acompañantes, menú, alergias, autobús y email) con sesión recordada. |
+| `MusicSection` | `#musica` | Buscador de Spotify con debounce, añadir canciones sin duplicados, lista ordenada por votos y un voto por dispositivo. |
 | `TimeCapsuleSection` | `#capsula-del-tiempo` | Formulario de nombre + mensaje (máx. 1000) que inserta directamente en `time_capsule_messages` con la clave `anon`. La nota de que solo se leerá tras la boda es destacada. |
 | `FaqSection` | `#info-util` | Acordeón con código de vestimenta, horarios de autobús (ida y vuelta) y datos bancarios con botón «Copiar IBAN» (copia sin espacios) y confirmación accesible. |
 
@@ -191,9 +202,11 @@ Supabase se necesita ya en esta fase para aplicar el esquema y probar los workfl
 | Secreto | Workflow | Valor |
 | --- | --- | --- |
 | `SUPABASE_URL` | `keep-alive.yml` | `https://tu-proyecto.supabase.co` |
-| `SUPABASE_ANON_KEY` | `keep-alive.yml` | Clave `anon` pública |
+| `SUPABASE_ANON_KEY` | `keep-alive.yml`, `reminder-email.yml` | Clave `anon` / publishable pública |
 | `SUPABASE_FUNCTION_URL` | `reminder-email.yml` | `https://tu-proyecto.supabase.co/functions/v1` |
 | `CRON_SECRET` | `reminder-email.yml` | Mismo valor que el secreto `CRON_SECRET` de Supabase |
+
+7. Despliega las Edge Functions y configura sus secretos (ver [Edge Functions e integración](#edge-functions-e-integración-fase-4)).
 
 Las fechas semilla de `wedding_config` (12/06/2027 y 15/05/2027) son placeholders: deben coincidir con `weddingConfig.ts` o actualizarse después desde el panel.
 
@@ -225,7 +238,7 @@ Storage: bucket público `event-photos` (15 MB máximo por archivo, solo imágen
 ### Workflows
 
 - **`keep-alive.yml`**: cron `0 6 */3 * *` (días 1, 4, 7... del mes) y ejecución manual. Hace un `GET` ligero a `rest/v1/wedding_config` con la clave `anon` y falla si la respuesta no es 2xx. Sin dependencias externas ni acciones de terceros.
-- **`reminder-email.yml`**: cron diario `0 9 * * *` y ejecución manual con `force`. Llama a la Edge Function `reminder-email` (se implementa en la Fase 4) con la cabecera `x-cron-secret`. La función decide si hoy toca el envío (7 días antes de la boda), envía con Resend solo a confirmados con email y marca `reminder_sent_at` para no repetir. El contrato está documentado en la cabecera del workflow.
+- **`reminder-email.yml`**: cron diario `0 9 * * *` y ejecución manual con `force`. Llama a la Edge Function `reminder-email` con la cabecera `x-cron-secret`. La función decide si hoy toca el envío (7 días antes de la boda), envía con Resend solo a confirmados con email y marca `reminder_sent_at` para no repetir. El contrato está documentado en la cabecera del workflow.
 
 ### Pruebas locales del esquema
 
@@ -234,6 +247,96 @@ npm run test:schema
 ```
 
 Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando los roles, `auth.uid()` y el esquema `storage` de Supabase. Comprueba 57 casos: acceso de `anon` y admin, cápsula del tiempo bloqueada hasta la boda, Modo Día B, canciones y votos, buscador de mesa (incluidos comodines y teléfonos), galería, `spotify_auth` y que el script es idempotente. No sustituye una prueba contra el Supabase real, pero evita regresiones de RLS sin Docker.
+
+---
+
+## Edge Functions e integración (Fase 4)
+
+Tres funciones Deno en `supabase/functions/`. Se despliegan **sin verificación JWT de Supabase** (`--no-verify-jwt`) porque cada una valida su propia credencial:
+
+| Función | Credencial | Responsabilidad |
+| --- | --- | --- |
+| `rsvp-auth` | Teléfono + PIN en `login`; token HMAC en cabecera `x-rsvp-token` para `get`/`update` | Autentica al invitado, guarda el hash del PIN, limita intentos y lee/edita solo su registro con `service_role`. |
+| `spotify-search` | Pública (solo lectura) | Proxy `GET ?q=` con Client Credentials; el secreto de Spotify nunca sale del servidor. |
+| `reminder-email` | Cabecera `x-cron-secret` | Envía con Resend el recordatorio de los 7 días previos a los confirmados con email; idempotente con `reminder_sent_at`. |
+
+### Desplegar y configurar secretos
+
+Requisitos: [Supabase CLI](https://supabase.com/docs/guides/cli) (`npx supabase ...`).
+
+```bash
+npx supabase login
+npx supabase link --project-ref <tu-project-ref>
+
+# Secretos de las Edge Functions (nunca en el frontend).
+# Genera valores aleatorios largos para RSVP_SESSION_SECRET y CRON_SECRET.
+npx supabase secrets set \
+  RSVP_SESSION_SECRET="<aleatorio-de-32-o-mas-caracteres>" \
+  CRON_SECRET="<aleatorio-de-32-o-mas-caracteres>" \
+  SPOTIFY_CLIENT_ID="<client-id>" \
+  SPOTIFY_CLIENT_SECRET="<client-secret>" \
+  RESEND_API_KEY="re_<api-key>" \
+  REMINDER_FROM_EMAIL="Brindis <boda@tu-dominio.example>" \
+  SITE_URL="https://tu-web.example.com"
+
+# Opcionales: RSVP_SESSION_TTL_SECONDS (300 a 604800, por defecto 86400) y ADMIN_EMAIL.
+
+# Desplegar (SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY se inyectan solos)
+npx supabase functions deploy rsvp-auth --no-verify-jwt
+npx supabase functions deploy spotify-search --no-verify-jwt
+npx supabase functions deploy reminder-email --no-verify-jwt
+```
+
+- El `CRON_SECRET` debe coincidir con el secreto de GitHub Actions que usa `reminder-email.yml`.
+- Si despliegas desde PowerShell, evita `$(...)`: genera los secretos antes y pega el valor literal.
+- `SPOTIFY_REDIRECT_URI` y el callback de Spotify **no hacen falta en esta fase**: pertenecen al OAuth PKCE del panel (Fase 6).
+
+### `rsvp-auth`
+
+`POST` con JSON; respuestas siempre en JSON y sin campos sensibles (`pin_hash`, intentos o bloqueos):
+
+| Acción | Cuerpo | Respuesta correcta | Errores |
+| --- | --- | --- | --- |
+| `login` | `{ "action": "login", "phone": "600 111 222", "pin": "1234" }` | `{ token, expiresAt, guest }` | `400 invalid_format`, `401 invalid_credentials`, `429 locked` |
+| `get` | `{ "action": "get" }` + `x-rsvp-token` | `{ guest }` | `401 session_expired` |
+| `update` | `{ "action": "update", "rsvp": { fullName, email, attending, companions, menuType, allergies, busOutbound, busReturn } }` + `x-rsvp-token` | `{ guest }` | `400 invalid_payload`, `401 session_expired` |
+
+Seguridad:
+
+- **PIN:** PBKDF2-SHA256 con sal aleatoria de 16 bytes y 120 000 iteraciones; en `guests.pin_hash` queda `pbkdf2_sha256$<iteraciones>$<sal>$<hash>`, nunca el PIN.
+- **Límite de intentos:** al quinto fallo se bloquea el acceso 15 minutos (`pin_locked_until`) y se responde `429 locked`. Un acierto reinicia el contador.
+- **Primera vez:** si el invitado aún no tiene `pin_hash`, el PIN que elige queda registrado. Para resetearlo (olvido o incidencia), ejecuta en SQL Editor:
+  `update public.guests set pin_hash = null, pin_failed_attempts = 0, pin_locked_until = null where phone = '34600111222';`
+- **Token de sesión:** `base64url(payload).base64url(HMAC-SHA256)` firmado con `RSVP_SESSION_SECRET`; contiene solo `{ sub, iat, exp }` y caduca a las 24 h por defecto.
+- **Teléfono:** se busca con y sin prefijo `34` para números de 9 dígitos, así funciona tanto si se guardó `600111222` como `34600111222`.
+- **Reglas de `update`:** con `attending: false` se limpian acompañantes, menú, alergias y autobuses; si asiste, el menú es obligatorio y todo se valida antes de escribir. El invitado solo puede modificar la fila cuyo id viaja firmado en el token.
+
+### `spotify-search`
+
+- `GET ?q=<texto>` entre 3 y 100 caracteres; devuelve como máximo 6 pistas con `{ id, name, artists, albumName, albumImageUrl, externalUrl, durationMs }`.
+- Obtiene el token con Client Credentials, lo cachea en memoria hasta poco antes de caducar y lo renueva una vez si Spotify responde 401. Errores: `400 invalid_query`, `429 spotify_rate_limited`, `502 spotify_unavailable`.
+
+### `reminder-email`
+
+- `POST` con `x-cron-secret` y cuerpo opcional `{ "force": boolean }`. Responde `{ sent, failed, skipped? }`; usa `502` si falla algún envío para que el workflow quede en rojo (los no marcados se reintentan al día siguiente).
+- Solo envía cuando hoy cae en los 7 días anteriores a `wedding_config.wedding_date` (salvo `force: true`), a invitados con `attending = true`, email y `reminder_sent_at` nulo; tras cada envío correcto marca `reminder_sent_at`.
+- Respeta el límite de 2 peticiones/segundo de Resend (pausa de 550 ms entre envíos).
+- Los textos del email (asunto, párrafos y firma) son placeholders en la constante `EMAIL_CONTENT` de `supabase/functions/reminder-email/index.ts`: mantenlos alineados con `weddingConfig.ts`. El botón enlaza a `SITE_URL`.
+
+### En el frontend
+
+- **RSVP** (`src/lib/rsvp.ts`, `src/components/rsvp/` y `RsvpSection`): acceso con teléfono + PIN, sesión guardada en `localStorage` (`brindis:rsvp-session:v1`) y revalidada con `get` al recargar; errores traducidos desde `weddingConfig.rsvp.auth.errors`; si la sesión caduca mientras guarda, vuelve a la tarjeta de acceso con aviso y hace scroll a la sección. El formulario muestra acompañantes, menú, alergias y autobuses solo si asiste; `glutenFree` se envía como `gluten_free`.
+- **Música** (`src/lib/spotify.ts`, `src/lib/music.ts` y `src/components/music/`): la playlist se carga al acercarse la sección (IntersectionObserver + import dinámico de `supabase-js`), la búsqueda tiene debounce de 350 ms y cancela peticiones anteriores; añadir usa `add_song_suggestion` y votar `vote_for_song`. El token de votante y las canciones votadas se guardan en `localStorage`.
+- Las secciones provisionales de la Fase 3 se eliminaron.
+
+### Pruebas locales
+
+```bash
+npm run test:functions   # 32 casos: teléfonos, PBKDF2, tokens HMAC, TTL y comparación segura
+npm test                 # esquema/RLS + lógica de funciones
+```
+
+`_shared/rsvp.ts` usa solo APIs web estándar, por lo que se prueba directamente en Node; las tres funciones pasan `deno check` y `deno lint` con Deno 2.9.
 
 ---
 
@@ -270,7 +373,7 @@ Si el proyecto de Cloudflare se creó con otro nombre de Worker, cambia `name` e
 - [x] **Fase 1.** Scaffolding (Vite + React + TS + Tailwind + Router + PWA), configuración central, sistema de diseño y configuración de Cloudflare (`wrangler.jsonc`).
 - [x] **Fase 2.** Esquema SQL con RLS (`supabase/schema.sql`), `.env.example` y workflows de GitHub Actions (keep-alive y recordatorio).
 - [x] **Fase 3.** Web pública: Hero con cuenta atrás, Dónde y cuándo + `.ics`, Itinerario, FAQs y Cápsula del tiempo (RSVP y Música quedan como secciones provisionales hasta la Fase 4).
-- [ ] **Fase 4.** Edge Functions (RSVP con teléfono + PIN y proxy de Spotify) e integración de formularios y buscador de música.
+- [x] **Fase 4.** Edge Functions (`rsvp-auth`, `spotify-search` y `reminder-email`) e integración de RSVP (teléfono + PIN) y del buscador/votaciones de música.
 - [ ] **Fase 5.** Panel `/admin`: Supabase Auth, dashboard, invitados, exportación de PDFs, controles de modo y cápsula del tiempo.
 - [ ] **Fase 6.** Gestor de mesas con `@dnd-kit/core`, buscador de mesa público, álbum colaborativo y OAuth PKCE de Spotify.
 

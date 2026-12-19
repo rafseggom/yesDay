@@ -159,8 +159,6 @@ export interface WeddingConfig {
     section: SectionCopy
     deadlinePrefix: string
     deadlineNote: string
-    /** Texto temporal mientras el formulario llega en la Fase 4. */
-    comingSoon: string
     auth: {
       title: string
       description: string
@@ -176,6 +174,7 @@ export interface WeddingConfig {
         invalidCredentials: string
         invalidFormat: string
         locked: string
+        sessionExpired: string
         generic: string
       }
     }
@@ -183,11 +182,13 @@ export interface WeddingConfig {
       title: string
       nameLabel: string
       namePlaceholder: string
+      nameRequiredError: string
       attendanceLabel: string
       attendanceYes: string
       attendanceNo: string
       companionsLabel: string
       companionsHint: string
+      companionsNone: string
       menuLabel: string
       menuHint: string
       menuOptions: MenuOption[]
@@ -208,16 +209,15 @@ export interface WeddingConfig {
       successTitle: string
       successMessage: string
       errorMessage: string
-      notFoundMessage: string
     }
   }
   music: {
     section: SectionCopy
-    /** Texto temporal mientras el buscador llega en la Fase 4. */
-    comingSoon: string
     searchLabel: string
     searchPlaceholder: string
     searchHint: string
+    clearSearchLabel: string
+    searchResultsLabel: string
     searchingLabel: string
     noResults: string
     searchError: string
@@ -228,6 +228,8 @@ export interface WeddingConfig {
     addError: string
     duplicateHint: string
     playlistTitle: string
+    playlistLoading: string
+    playlistError: string
     playlistEmpty: string
     voteLabel: string
     votedLabel: string
@@ -506,9 +508,7 @@ export const weddingConfig = {
     },
     deadlinePrefix: 'Confirma antes del',
     deadlineNote:
-      'Podrás volver a entrar con tu teléfono y tu PIN para modificar tu respuesta hasta esa fecha.',
-    comingSoon:
-      'Muy pronto podrás confirmar tu asistencia desde aquí. Estamos ultimando los detalles.',
+      'Podrás volver a entrar con tu teléfono y tu PIN para modificar tu respuesta cuando lo necesites.',
     auth: {
       title: 'Accede a tu confirmación',
       description:
@@ -526,6 +526,7 @@ export const weddingConfig = {
           'El teléfono o el PIN no coinciden. Revísalos e inténtalo de nuevo.',
         invalidFormat: 'Introduce un teléfono válido y un PIN de 4 dígitos.',
         locked: 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
+        sessionExpired: 'Tu sesión ha caducado. Vuelve a entrar con tu teléfono y tu PIN.',
         generic: 'No hemos podido comprobar tus datos. Inténtalo de nuevo en unos instantes.',
       },
     },
@@ -533,11 +534,13 @@ export const weddingConfig = {
       title: 'Tus datos',
       nameLabel: 'Nombre y apellidos',
       namePlaceholder: 'Tu nombre completo',
+      nameRequiredError: 'Escribe tu nombre y apellidos.',
       attendanceLabel: '¿Podrás acompañarnos?',
       attendanceYes: 'Sí, allí estaré',
       attendanceNo: 'No podré ir',
       companionsLabel: 'Acompañantes',
       companionsHint: 'Personas que vienen contigo, sin incluirte a ti.',
+      companionsNone: 'Sin acompañantes',
       menuLabel: 'Menú',
       menuHint: 'Elige la opción que mejor se adapte a ti.',
       menuOptions: [
@@ -580,8 +583,6 @@ export const weddingConfig = {
       successMessage:
         'Gracias por responder. Puedes volver a entrar cuando quieras para cambiar tus datos.',
       errorMessage: 'No hemos podido guardar tu confirmación. Inténtalo de nuevo.',
-      notFoundMessage:
-        'No encontramos tu invitación. Pide a los novios que revisen tu teléfono.',
     },
   },
   music: {
@@ -591,21 +592,23 @@ export const weddingConfig = {
       description:
         'Ayúdanos a elegir la música que sonará en la fiesta. Busca tus canciones favoritas, añádelas y vota por las que más te gusten.',
     },
-    comingSoon:
-      'Muy pronto podrás proponer tus canciones favoritas y votar por las de los demás.',
     searchLabel: 'Buscar canciones o artistas',
-    searchPlaceholder: 'Nombre de la canción o del artista',
+    searchPlaceholder: 'Canción o artista',
     searchHint: 'Escribe al menos 3 caracteres para buscar.',
+    clearSearchLabel: 'Borrar búsqueda',
+    searchResultsLabel: 'Resultados de la búsqueda',
     searchingLabel: 'Buscando...',
     noResults: 'No encontramos resultados para esa búsqueda.',
     searchError: 'El buscador no está disponible ahora mismo. Inténtalo de nuevo en unos instantes.',
     addLabel: 'Añadir',
     addingLabel: 'Añadiendo...',
-    alreadyAddedLabel: 'Ya está en la lista',
+    alreadyAddedLabel: 'En la lista',
     addedMessage: 'Canción añadida a la lista.',
     addError: 'No se pudo añadir la canción. Inténtalo de nuevo.',
     duplicateHint: 'Si una canción ya está en la lista, puedes votarla para que suene.',
     playlistTitle: 'Canciones propuestas',
+    playlistLoading: 'Cargando la lista de canciones...',
+    playlistError: 'No se pudo cargar la lista de canciones.',
     playlistEmpty:
       'Todavía no hay canciones propuestas. Busca arriba y sé el primero en añadir una.',
     voteLabel: 'Votar',

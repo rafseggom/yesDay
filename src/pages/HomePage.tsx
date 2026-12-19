@@ -3,8 +3,8 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { FaqSection } from '@/components/sections/FaqSection'
 import { HeroSection } from '@/components/sections/HeroSection'
 import { LocationsSection } from '@/components/sections/LocationsSection'
-import { MusicPlaceholderSection } from '@/components/sections/MusicPlaceholderSection'
-import { RsvpPlaceholderSection } from '@/components/sections/RsvpPlaceholderSection'
+import { MusicSection } from '@/components/sections/MusicSection'
+import { RsvpSection } from '@/components/sections/RsvpSection'
 import { TimeCapsuleSection } from '@/components/sections/TimeCapsuleSection'
 import { TimelineSection } from '@/components/sections/TimelineSection'
 import { weddingConfig } from '@/config/weddingConfig'
@@ -23,8 +23,8 @@ export function HomePage() {
         <HeroSection />
         <LocationsSection />
         <TimelineSection />
-        <RsvpPlaceholderSection />
-        <MusicPlaceholderSection />
+        <RsvpSection />
+        <MusicSection />
         <TimeCapsuleSection />
         <FaqSection />
       </main>

@@ -14,6 +14,8 @@
     "lint": "oxlint",
     "typecheck": "tsc -b",
     "test:schema": "node supabase/tests/schema.test.mjs",
+    "test:functions": "node supabase/tests/rsvp-logic.test.mjs",
+    "test": "npm run test:schema && npm run test:functions",
     "pwa:assets": "pwa-assets-generator --preset minimal public/favicon.svg"
   },
   "dependencies": {
