@@ -17,7 +17,7 @@ Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reu
 | Backend | Supabase (PostgreSQL, Auth, Storage y Edge Functions) |
 | PWA | `vite-plugin-pwa` (instalable en iOS y Android, orientada a `/admin`) |
 | Tipografías | Cormorant Garamond y Jost, autoalojadas con `@fontsource` |
-| Despliegue | Cloudflare Pages (`public/_redirects` con fallback SPA) |
+| Despliegue | Cloudflare Workers con assets estáticos (`wrangler.jsonc` con fallback SPA) |
 
 Dependencias que se incorporan en fases posteriores: `@dnd-kit/core`, `jspdf`, `jspdf-autotable` y `browser-image-compression`.
 
@@ -98,8 +98,8 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 
 ```
 .
+├─ wrangler.jsonc                 # Config de Cloudflare Workers (assets + fallback SPA)
 ├─ public/
-│  ├─ _redirects                 # Fallback SPA para Cloudflare Pages
 │  ├─ favicon.svg                # Marca de la web (dos anillos)
 │  ├─ pwa-*.png, maskable-*.png  # Iconos PWA generados
 │  └─ images/                    # Imágenes públicas (placeholder del hero)
@@ -177,7 +177,7 @@ Detalles técnicos:
 
 ## Backend: Supabase y automatizaciones (Fase 2)
 
-Supabase se necesita ya en esta fase para aplicar el esquema y probar los workflows. Cloudflare Pages puede conectarse en cualquier momento (ya funciona con la Fase 1) o como muy tarde al empezar la Fase 3.
+Supabase se necesita ya en esta fase para aplicar el esquema y probar los workflows. Cloudflare puede conectarse en cualquier momento (ya funciona con la Fase 1) o como muy tarde al empezar la Fase 3.
 
 ### Puesta en marcha
 
@@ -237,21 +237,37 @@ Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando
 
 ---
 
-## Despliegue en Cloudflare Pages
+## Despliegue en Cloudflare (Workers con assets estáticos)
 
 | Ajuste | Valor |
 | --- | --- |
 | Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` (lo aporta la integración de Cloudflare) |
 | Output directory | `dist` |
-| Variables de entorno | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+| Variables de entorno | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NODE_VERSION=22` |
 
-`public/_redirects` incluye `/* /index.html 200` para que rutas como `/admin` funcionen al recargar.
+El fallback SPA (rutas como `/admin` o `/cualquier-cosa` al recargar) se declara en `wrangler.jsonc`:
+
+```jsonc
+{
+  "name": "yesday",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
+```
+
+**No añadas `/* /index.html 200` en `public/_redirects`**: Cloudflare lo rechaza al desplegar con el error `100324` («Infinite loop detected in this rule») porque normaliza `/index.html` a `/` y la regla se volvería a aplicar a sí misma. Con `not_found_handling: "single-page-application"` las rutas que no corresponden a un archivo reciben `index.html` con HTTP 200 sin ninguna regla.
+
+Si el proyecto de Cloudflare se creó con otro nombre de Worker, cambia `name` en `wrangler.jsonc` para que coincida.
 
 ---
 
 ## Hoja de ruta
 
-- [x] **Fase 1.** Scaffolding (Vite + React + TS + Tailwind + Router + PWA), configuración central, sistema de diseño y `public/_redirects`.
+- [x] **Fase 1.** Scaffolding (Vite + React + TS + Tailwind + Router + PWA), configuración central, sistema de diseño y configuración de Cloudflare (`wrangler.jsonc`).
 - [x] **Fase 2.** Esquema SQL con RLS (`supabase/schema.sql`), `.env.example` y workflows de GitHub Actions (keep-alive y recordatorio).
 - [x] **Fase 3.** Web pública: Hero con cuenta atrás, Dónde y cuándo + `.ics`, Itinerario, FAQs y Cápsula del tiempo (RSVP y Música quedan como secciones provisionales hasta la Fase 4).
 - [ ] **Fase 4.** Edge Functions (RSVP con teléfono + PIN y proxy de Spotify) e integración de formularios y buscador de música.

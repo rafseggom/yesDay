@@ -1,0 +1,11 @@
+{
+  // Despliegue en Cloudflare Workers (assets estaticos generados por Vite).
+  // El fallback SPA se declara aqui: no añadir "/* /index.html 200" en
+  // public/_redirects, Cloudflare lo rechaza por bucle infinito (codigo 100324).
+  "name": "yesday",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
