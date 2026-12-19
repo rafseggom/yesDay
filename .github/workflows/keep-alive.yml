@@ -1,0 +1,57 @@
+name: Supabase keep-alive
+
+# Ping ligero y periodico a la API REST de Supabase para que el proyecto del
+# plan gratuito no se pause por inactividad.
+#
+# Secretos necesarios (Settings > Secrets and variables > Actions):
+#   - SUPABASE_URL       URL del proyecto, por ejemplo https://xxxx.supabase.co
+#   - SUPABASE_ANON_KEY  Clave anon publica del proyecto
+#
+# La consulta usa la clave anon contra wedding_config (lectura publica por
+# RLS), asi que no expone ningun dato privado.
+
+on:
+  schedule:
+    # Cada 3 dias a las 06:00 UTC (dias 1, 4, 7... del mes).
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping a Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar wedding_config
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_ANON_KEY}" ]]; then
+            echo "::error::Configura los secretos SUPABASE_URL y SUPABASE_ANON_KEY en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+          status="$(curl --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
+            --output /dev/null --write-out '%{http_code}' \
+            --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            --header 'Accept: application/json' \
+            "${SUPABASE_URL%/}/rest/v1/wedding_config?select=id&limit=1")"
+
+          echo "Supabase respondio con HTTP ${status}"
+
+          if [[ "${status}" -lt 200 || "${status}" -ge 300 ]]; then
+            echo "::error::El ping a Supabase fallo con HTTP ${status}."
+            exit 1
+          fi

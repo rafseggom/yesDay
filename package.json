@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "typecheck": "tsc -b",
+    "test:schema": "node supabase/tests/schema.test.mjs",
     "pwa:assets": "pwa-assets-generator --preset minimal public/favicon.svg"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",

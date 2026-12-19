@@ -1,0 +1,81 @@
+name: Recordatorio por email
+
+# Invoca a diario la Edge Function reminder-email (Supabase + Resend).
+# La funcion es la que decide si hoy toca enviar (7 dias antes de la boda,
+# usando wedding_date de wedding_config), envia solo a invitados confirmados
+# con email y marca reminder_sent_at para no repetir. La revision diaria
+# evita tener que cambiar el cron cuando cambie la fecha de la boda.
+#
+# Contrato de la Edge Function (se implementa en la Fase 4):
+#   POST {SUPABASE_FUNCTION_URL}/reminder-email
+#   Cabecera: x-cron-secret: <CRON_SECRET>
+#   Cuerpo:   { "force": boolean }   (force = true solo para pruebas manuales)
+#   Respuesta 2xx con JSON: { "sent": number, "skipped"?: string }
+#   Debe desplegarse con verificacion JWT desactivada y validar ella misma
+#   la cabecera x-cron-secret.
+#
+# Secretos necesarios (Settings > Secrets and variables > Actions):
+#   - SUPABASE_FUNCTION_URL  por ejemplo https://xxxx.supabase.co/functions/v1
+#   - CRON_SECRET            mismo valor que el secreto de Supabase
+
+on:
+  schedule:
+    # Revision diaria a las 09:00 UTC.
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Enviar aunque no sea el dia exacto (solo para pruebas)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reminder-email
+  cancel-in-progress: false
+
+jobs:
+  send:
+    name: Invocar reminder-email
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Llamar a la Edge Function
+        shell: bash
+        env:
+          SUPABASE_FUNCTION_URL: ${{ secrets.SUPABASE_FUNCTION_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${SUPABASE_FUNCTION_URL}" || -z "${CRON_SECRET}" ]]; then
+            echo "::error::Configura los secretos SUPABASE_FUNCTION_URL y CRON_SECRET en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+          if [[ "${FORCE}" == "true" ]]; then
+            body='{"force":true}'
+          else
+            body='{"force":false}'
+          fi
+
+          response="$(curl --silent --show-error --max-time 120 --write-out '\n%{http_code}' \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --header "x-cron-secret: ${CRON_SECRET}" \
+            --data "${body}" \
+            "${SUPABASE_FUNCTION_URL%/}/reminder-email")"
+
+          status="${response##*$'\n'}"
+          payload="${response%$'\n'*}"
+
+          echo "HTTP ${status}"
+          echo "${payload}"
+
+          if [[ "${status}" -lt 200 || "${status}" -ge 300 ]]; then
+            echo "::error::La Edge Function reminder-email fallo con HTTP ${status}."
+            exit 1
+          fi
