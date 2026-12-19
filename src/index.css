@@ -1,0 +1,187 @@
+@import 'tailwindcss';
+
+/*
+ * Identidad visual de la web de boda.
+ *
+ * Todo el sistema de diseno vive en este bloque: para cambiar la paleta,
+ * las tipografias, los radios o las sombras de toda la web basta con
+ * editar las variables de @theme. Tailwind genera las utilidades a partir
+ * de ellas (por ejemplo: bg-bg, text-ink, bg-accent, font-display).
+ *
+ * Paleta por defecto: fondo crema, texto carbon, acento verde oliva y
+ * un dorado muy sutil para detalles.
+ */
+@theme static {
+  /* Tipografias */
+  --font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Jost', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Superficies */
+  --color-bg: #faf7f2;
+  --color-surface: #fffdf9;
+  --color-surface-muted: #f3eee6;
+
+  /* Texto */
+  --color-ink: #2b2a27;
+  --color-ink-soft: #6c675f;
+  --color-ink-faint: #9a9489;
+
+  /* Bordes */
+  --color-line: #e5ded2;
+  --color-line-strong: #d3cabb;
+
+  /* Acento principal: verde oliva / salvia */
+  --color-accent: #6f7f63;
+  --color-accent-strong: #56664c;
+  --color-accent-soft: #e9eee4;
+  --color-on-accent: #fbfaf7;
+
+  /* Dorado sutil para detalles */
+  --color-gold: #b4955a;
+  --color-gold-soft: #f1e8d6;
+
+  /* Estados */
+  --color-danger: #a24e3d;
+  --color-danger-soft: #f7e8e3;
+  --color-success: #55744f;
+  --color-success-soft: #e7f0e3;
+
+  /* Radios */
+  --radius-card: 1.5rem;
+  --radius-field: 0.875rem;
+
+  /* Sombras */
+  --shadow-soft: 0 1px 2px rgb(43 42 39 / 0.04), 0 8px 24px -12px rgb(43 42 39 / 0.12);
+  --shadow-card: 0 2px 4px rgb(43 42 39 / 0.03), 0 18px 40px -20px rgb(43 42 39 / 0.2);
+
+  /* Curvas de animacion */
+  --ease-elegant: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Animaciones */
+  --animate-fade-up: fade-up 0.7s var(--ease-elegant) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    min-height: 100dvh;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-ink;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Contenedor y ritmo vertical de secciones */
+  .container-page {
+    @apply mx-auto w-full max-w-5xl px-5 sm:px-8;
+  }
+
+  .section {
+    @apply py-16 sm:py-24;
+  }
+
+  /* Tipografia editorial */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-[0.24em] text-accent;
+  }
+
+  .display-title {
+    @apply font-display text-[2.25rem] font-medium leading-[1.05] tracking-[-0.01em] text-ink sm:text-5xl;
+  }
+
+  .lead {
+    @apply text-base leading-relaxed text-ink-soft sm:text-lg;
+  }
+
+  /* Superficies */
+  .card {
+    @apply rounded-card border border-line bg-surface shadow-soft;
+  }
+
+  /* Botones */
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center text-sm font-medium tracking-wide transition-colors duration-200 select-none disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent-strong active:bg-accent-strong;
+  }
+
+  .btn-secondary {
+    @apply border border-line-strong bg-transparent text-ink hover:border-accent hover:text-accent-strong;
+  }
+
+  .btn-ghost {
+    @apply px-4 text-ink-soft hover:text-ink;
+  }
+
+  /* Formularios */
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+  .field-input {
+    @apply w-full rounded-field border border-line-strong bg-surface px-4 py-3 text-base text-ink transition-colors duration-200 placeholder:text-ink-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-xs leading-relaxed text-ink-soft;
+  }
+
+  /* Enlaces de texto */
+  .link {
+    @apply text-accent-strong underline decoration-accent/30 underline-offset-4 transition-colors hover:decoration-accent;
+  }
+}

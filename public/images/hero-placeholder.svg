@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustración de un paisaje entre colinas">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F0E6"/>
+      <stop offset="55%" stop-color="#EAE8DB"/>
+      <stop offset="100%" stop-color="#DDE3D4"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C3CCB7"/>
+      <stop offset="100%" stop-color="#A9B69C"/>
+    </linearGradient>
+    <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93A287"/>
+      <stop offset="100%" stop-color="#7A8B6F"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6F7F63"/>
+      <stop offset="100%" stop-color="#57664D"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F5E8D0"/>
+      <stop offset="100%" stop-color="#E8D5AE"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="1000" fill="url(#sky)"/>
+
+  <circle cx="520" cy="410" r="200" fill="#F4EBDA" opacity="0.65"/>
+  <circle cx="520" cy="410" r="122" fill="url(#sun)"/>
+
+  <path d="M0 648 C 140 566, 262 596, 382 644 S 622 604, 800 566 V1000 H0 Z" fill="url(#hillBack)"/>
+  <path d="M0 742 C 160 670, 322 708, 462 748 S 682 708, 800 678 V1000 H0 Z" fill="url(#hillMid)"/>
+  <path d="M0 852 C 182 792, 360 830, 522 868 S 722 838, 800 818 V1000 H0 Z" fill="url(#hillFront)"/>
+
+  <g fill="none" stroke="#57664D" stroke-width="6" stroke-linecap="round" opacity="0.5">
+    <path d="M286 292 q 15 -15 30 0 q 15 -15 30 0"/>
+    <path d="M372 240 q 11 -11 22 0 q 11 -11 22 0"/>
+    <path d="M232 352 q 9 -9 18 0 q 9 -9 18 0"/>
+  </g>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Brindis">
+  <rect width="512" height="512" rx="116" fill="#FAF7F2"/>
+  <circle cx="211" cy="258" r="98" fill="none" stroke="#6F7F63" stroke-width="16"/>
+  <circle cx="301" cy="258" r="98" fill="none" stroke="#B4955A" stroke-width="16"/>
+</svg>
