@@ -2,7 +2,7 @@
 
 Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reutilizarse cambiando únicamente la configuración. Incluye web pública para los invitados y un panel privado instalable como PWA para los novios.
 
-> **Estado:** Fases 1 y 2 completadas (base del frontend, sistema de diseño, PWA, esquema SQL con RLS y workflows de automatización). El resto de fases se detallan en la [hoja de ruta](#hoja-de-ruta).
+> **Estado:** Fases 1, 2 y 3 completadas (base del frontend, sistema de diseño, PWA, esquema SQL con RLS, workflows de automatización y web pública completa salvo RSVP y Música, que llegan en la Fase 4). El resto de fases se detallan en la [hoja de ruta](#hoja-de-ruta).
 
 ---
 
@@ -29,7 +29,7 @@ Requisitos: Node.js 22.12 o superior y npm.
 
 ```bash
 npm install
-cp .env.example .env   # rellena las variables cuando lleguen las fases de backend
+cp .env.example .env   # rellena VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY
 npm run dev
 ```
 
@@ -59,7 +59,7 @@ Todo el contenido visible (nombres de los novios, fecha, lugares, enlaces de Goo
 src/config/weddingConfig.ts
 ```
 
-- Los valores marcados como `PLACEHOLDER` son datos de ejemplo: sustitúyelos por los reales.
+- Los novios son **Isabel y Javi**; los apellidos, la fecha, los lugares, el IBAN y el resto de datos marcados como `PLACEHOLDER` son de ejemplo y deben sustituirse por los reales.
 - El archivo está tipado (`satisfies WeddingConfig`), así que el editor avisa si falta algún campo o si un identificador de menú no es válido.
 - Las fechas se guardan en ISO 8601 con zona horaria (`2027-06-12T18:00:00+02:00`) y se formatean con `Intl` según `site.locale` y `site.timeZone`.
 - La fecha límite de confirmación y el número de días para activar el Modo Día B también viven aquí.
@@ -104,12 +104,15 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 │  ├─ pwa-*.png, maskable-*.png  # Iconos PWA generados
 │  └─ images/                    # Imágenes públicas (placeholder del hero)
 ├─ src/
-│  ├─ components/layout/         # RootLayout: skip link, outlet, scroll
+│  ├─ components/
+│  │  ├─ layout/                 # RootLayout, SiteHeader (menú móvil), SiteFooter
+│  │  ├─ sections/               # Hero, Dónde y cuándo, Itinerario, RSVP, Música, Cápsula, FAQs
+│  │  └─ ui/                     # Reveal (framer-motion) y SectionHeading
 │  ├─ config/weddingConfig.ts    # Toda la configuración de la boda
-│  ├─ hooks/useDocumentTitle.ts  # Título y meta descripción por página
-│  ├─ lib/                       # Utilidades (fechas, clases)
+│  ├─ hooks/                     # useCountdown y useDocumentMeta
+│  ├─ lib/                       # dates, ics, clipboard, supabase, sections, cn, database.types
 │  ├─ pages/                     # HomePage, AdminPage (lazy), NotFoundPage
-│  ├─ App.tsx                    # Router
+│  ├─ App.tsx                    # Router + MotionConfig/LazyMotion
 │  ├─ index.css                  # Tailwind + tokens de diseño + componentes
 │  └─ main.tsx                   # Entrada, fuentes y estilos
 ├─ supabase/
@@ -145,6 +148,30 @@ Consulta [`.env.example`](.env.example). Resumen:
 - **GitHub Actions**: secretos del repositorio para los workflows de keep-alive y recordatorio.
 
 `.env` está ignorado por git; solo se versiona `.env.example` con valores vacíos o de ejemplo.
+
+---
+
+## Web pública (Fase 3)
+
+La home (`/`) se compone de secciones independientes en `src/components/sections/`, en este orden:
+
+| Sección | Ancla | Qué hace |
+| --- | --- | --- |
+| `HeroSection` | `#inicio` | Nombres, fecha, ciudad, ilustración en arco, cuenta atrás en vivo (`useCountdown`, se detiene al llegar a cero) y CTA que baja suavemente a la confirmación. |
+| `LocationsSection` | `#donde-y-cuando` | Tarjetas de ceremonia y celebración con enlace a Google Maps y botón que genera y descarga un `.ics` al vuelo (`src/lib/ics.ts`). |
+| `TimelineSection` | `#itinerario` | Línea de tiempo vertical minimalista con iconos de `lucide-react`. |
+| `RsvpPlaceholderSection` | `#confirmar` | Provisional: muestra la fecha límite y un aviso. Se sustituye en la Fase 4 por el acceso con teléfono + PIN. |
+| `MusicPlaceholderSection` | `#musica` | Provisional: se sustituye en la Fase 4 por el buscador y las votaciones. |
+| `TimeCapsuleSection` | `#capsula-del-tiempo` | Formulario de nombre + mensaje (máx. 1000) que inserta directamente en `time_capsule_messages` con la clave `anon`. La nota de que solo se leerá tras la boda es destacada. |
+| `FaqSection` | `#info-util` | Acordeón con código de vestimenta, horarios de autobús (ida y vuelta) y datos bancarios con botón «Copiar IBAN» (copia sin espacios) y confirmación accesible. |
+
+Detalles técnicos:
+
+- **Cabecera fija** (`SiteHeader`): en escritorio muestra los enlaces y un botón «Confirmar»; en móvil y tablet abre un menú desplegable con foco en el primer enlace, cierre con `Escape` (devolviendo el foco al botón) y cierre al pulsar cualquier enlace. Las anclas dejan hueco para la cabecera gracias a `scroll-margin-top`.
+- **`.ics`**: fechas en UTC a partir de `dateISO` y de la hora local de cada lugar (`getEventDate`), texto escapado según RFC 5545, líneas plegadas a 75 octetos sin romper caracteres multibyte, alarma un día antes y nombre `boda-isabel-y-javi-<evento>.ics`.
+- **Cápsula del tiempo**: el formulario valida espacios en blanco, muestra estados de carga, error y éxito, y usa importación dinámica de `supabase-js` para que la web pública no cargue esa librería hasta que alguien envía un mensaje. No usa `.select()` porque `anon` solo tiene permiso `INSERT`.
+- **Animaciones**: `LazyMotion` + `domAnimation` con `MotionConfig reducedMotion="user"`; `Reveal` y los paneles del acordeón respetan `prefers-reduced-motion`.
+- **Sin emojis**: todos los iconos son SVG de `lucide-react` y todos los textos visibles salen de `weddingConfig.ts`.
 
 ---
 
@@ -226,7 +253,7 @@ Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando
 
 - [x] **Fase 1.** Scaffolding (Vite + React + TS + Tailwind + Router + PWA), configuración central, sistema de diseño y `public/_redirects`.
 - [x] **Fase 2.** Esquema SQL con RLS (`supabase/schema.sql`), `.env.example` y workflows de GitHub Actions (keep-alive y recordatorio).
-- [ ] **Fase 3.** Web pública: Hero con cuenta atrás, Dónde y cuándo + `.ics`, Itinerario, FAQs y Cápsula del tiempo.
+- [x] **Fase 3.** Web pública: Hero con cuenta atrás, Dónde y cuándo + `.ics`, Itinerario, FAQs y Cápsula del tiempo (RSVP y Música quedan como secciones provisionales hasta la Fase 4).
 - [ ] **Fase 4.** Edge Functions (RSVP con teléfono + PIN y proxy de Spotify) e integración de formularios y buscador de música.
 - [ ] **Fase 5.** Panel `/admin`: Supabase Auth, dashboard, invitados, exportación de PDFs, controles de modo y cápsula del tiempo.
 - [ ] **Fase 6.** Gestor de mesas con `@dnd-kit/core`, buscador de mesa público, álbum colaborativo y OAuth PKCE de Spotify.

@@ -58,6 +58,8 @@ export default defineConfig({
         // Las peticiones a Supabase siempre van a la red: nunca se sirven
         // datos de invitados desde la cache.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+        // El chunk de supabase-js se descarga bajo demanda al enviar la capsula.
+        globIgnores: ['**/supabase-*.js'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },

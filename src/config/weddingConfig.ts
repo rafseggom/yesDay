@@ -111,6 +111,8 @@ export interface WeddingConfig {
     dayBDaysBefore: number
   }
   nav: {
+    /** Etiqueta accesible de los menus de navegacion. */
+    menuLabel: string
     home: string
     location: string
     timeline: string
@@ -126,6 +128,7 @@ export interface WeddingConfig {
     image: string
     imageAlt: string
     ctaLabel: string
+    secondaryCtaLabel: string
     countdown: {
       label: string
       units: {
@@ -156,6 +159,8 @@ export interface WeddingConfig {
     section: SectionCopy
     deadlinePrefix: string
     deadlineNote: string
+    /** Texto temporal mientras el formulario llega en la Fase 4. */
+    comingSoon: string
     auth: {
       title: string
       description: string
@@ -208,6 +213,8 @@ export interface WeddingConfig {
   }
   music: {
     section: SectionCopy
+    /** Texto temporal mientras el buscador llega en la Fase 4. */
+    comingSoon: string
     searchLabel: string
     searchPlaceholder: string
     searchHint: string
@@ -242,6 +249,7 @@ export interface WeddingConfig {
     submittingLabel: string
     successTitle: string
     successMessage: string
+    validationError: string
     errorMessage: string
     anotherLabel: string
     lockedMessage: string
@@ -325,6 +333,7 @@ export interface WeddingConfig {
   footer: {
     thanks: string
     note: string
+    navLabel: string
   }
   common: {
     skipToContent: string
@@ -350,17 +359,17 @@ export const weddingConfig = {
     locale: 'es-ES',
     timeZone: 'Europe/Madrid',
     seo: {
-      title: 'Elena y Mateo · Nuestra boda',
+      title: 'Isabel y Javi · Nuestra boda',
       description:
-        'El 12 de junio de 2027 nos casamos. Consulta los detalles, confirma tu asistencia, propón música y déjanos un mensaje para el futuro.',
+        'El 12 de junio de 2027 Isabel y Javi se casan. Consulta los detalles, confirma tu asistencia, propón música y déjales un mensaje para el futuro.',
     },
   },
   couple: {
-    // PLACEHOLDER: nombres de ejemplo.
-    bride: { firstName: 'Elena', fullName: 'Elena García López' },
-    groom: { firstName: 'Mateo', fullName: 'Mateo Ruiz Navarro' },
-    monogram: 'E & M',
-    hashtag: '#ElenaYMateo',
+    // Nombres reales de los novios. Los apellidos son PLACEHOLDER.
+    bride: { firstName: 'Isabel', fullName: 'Isabel García López' },
+    groom: { firstName: 'Javi', fullName: 'Javier Ruiz Navarro' },
+    monogram: 'I & J',
+    hashtag: '#IsabelYJavi',
   },
   wedding: {
     // PLACEHOLDER: sabado 12 de junio de 2027 a las 18:00 (hora peninsular).
@@ -371,12 +380,13 @@ export const weddingConfig = {
     dayBDaysBefore: 7,
   },
   nav: {
+    menuLabel: 'Menú principal',
     home: 'Inicio',
     location: 'Dónde y cuándo',
     timeline: 'Itinerario',
-    rsvp: 'Confirmar asistencia',
+    rsvp: 'Confirmar',
     music: 'Música',
-    timeCapsule: 'Cápsula del tiempo',
+    timeCapsule: 'Cápsula',
     faqs: 'Info útil',
   },
   hero: {
@@ -386,6 +396,7 @@ export const weddingConfig = {
     imageAlt:
       'Ilustración de un paisaje entre colinas que ocupa el lugar de la fotografía de los novios',
     ctaLabel: 'Confirmar asistencia',
+    secondaryCtaLabel: 'Descubrir el día',
     countdown: {
       label: 'Falta muy poco para decir sí',
       units: {
@@ -432,7 +443,7 @@ export const weddingConfig = {
   },
   calendar: {
     uidDomain: 'brindis.example.com',
-    filenamePrefix: 'boda-elena-y-mateo',
+    filenamePrefix: 'boda-isabel-y-javi',
   },
   timeline: {
     section: {
@@ -496,6 +507,8 @@ export const weddingConfig = {
     deadlinePrefix: 'Confirma antes del',
     deadlineNote:
       'Podrás volver a entrar con tu teléfono y tu PIN para modificar tu respuesta hasta esa fecha.',
+    comingSoon:
+      'Muy pronto podrás confirmar tu asistencia desde aquí. Estamos ultimando los detalles.',
     auth: {
       title: 'Accede a tu confirmación',
       description:
@@ -578,6 +591,8 @@ export const weddingConfig = {
       description:
         'Ayúdanos a elegir la música que sonará en la fiesta. Busca tus canciones favoritas, añádelas y vota por las que más te gusten.',
     },
+    comingSoon:
+      'Muy pronto podrás proponer tus canciones favoritas y votar por las de los demás.',
     searchLabel: 'Buscar canciones o artistas',
     searchPlaceholder: 'Nombre de la canción o del artista',
     searchHint: 'Escribe al menos 3 caracteres para buscar.',
@@ -619,6 +634,7 @@ export const weddingConfig = {
     submittingLabel: 'Sellando...',
     successTitle: 'Mensaje sellado',
     successMessage: 'Gracias por dejarnos tus palabras. Las abriremos cuando pase la boda.',
+    validationError: 'Escribe tu nombre y tu mensaje antes de sellarlo.',
     errorMessage: 'No se pudo guardar tu mensaje. Inténtalo de nuevo.',
     anotherLabel: 'Escribir otro mensaje',
     lockedMessage: 'La cápsula se abrirá después de la boda.',
@@ -696,9 +712,9 @@ export const weddingConfig = {
     ibanLabel: 'IBAN',
     iban: 'ES00 0000 0000 0000 0000 0000',
     holderLabel: 'Titulares',
-    holder: 'Elena García López y Mateo Ruiz Navarro',
+    holder: 'Isabel García López y Javier Ruiz Navarro',
     conceptLabel: 'Concepto',
-    concept: 'Regalo de boda',
+    concept: 'Regalo de boda Isabel y Javi',
     copyLabel: 'Copiar IBAN',
     copiedLabel: 'IBAN copiado',
     copyError: 'No se pudo copiar. Mantén pulsado el IBAN para seleccionarlo.',
@@ -792,6 +808,7 @@ export const weddingConfig = {
   footer: {
     thanks: 'Gracias por formar parte de nuestra historia.',
     note: 'Hecho con cariño para nuestro gran día.',
+    navLabel: 'Secciones',
   },
   common: {
     skipToContent: 'Saltar al contenido',

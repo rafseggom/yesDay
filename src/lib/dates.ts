@@ -1,5 +1,7 @@
 import { weddingConfig } from '@/config/weddingConfig'
 
+const OFFSET_PATTERN = /(Z|[+-]\d{2}:\d{2})$/
+
 /** Fecha y hora de la ceremonia. */
 export function getWeddingDate(): Date {
   return new Date(weddingConfig.wedding.dateISO)
@@ -10,8 +12,26 @@ export function getRsvpDeadline(): Date {
   return new Date(weddingConfig.wedding.rsvpDeadlineISO)
 }
 
+/**
+ * Fecha y hora de un evento que ocurre el mismo dia de la boda a partir de
+ * una hora local "HH:mm". Usa la fecha y el desfase horario de
+ * wedding.dateISO, por lo que ese valor debe incluir la zona (por ejemplo
+ * "2027-06-12T18:00:00+02:00").
+ */
+export function getEventDate(time: string): Date {
+  const datePart = weddingConfig.wedding.dateISO.slice(0, 10)
+  const offset = OFFSET_PATTERN.exec(weddingConfig.wedding.dateISO)?.[1] ?? ''
+  return new Date(`${datePart}T${time}:00${offset}`)
+}
+
+interface LongDateOptions {
+  /** Si es true (por defecto) la primera letra se escribe en mayuscula. */
+  capitalize?: boolean
+}
+
 /** "Sabado, 12 de junio de 2027" en el idioma y zona horaria de la boda. */
-export function formatLongDate(date: Date): string {
+export function formatLongDate(date: Date, options: LongDateOptions = {}): string {
+  const { capitalize = true } = options
   const formatted = new Intl.DateTimeFormat(weddingConfig.site.locale, {
     weekday: 'long',
     day: 'numeric',
@@ -20,7 +40,7 @@ export function formatLongDate(date: Date): string {
     timeZone: weddingConfig.site.timeZone,
   }).format(date)
 
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+  return capitalize ? formatted.charAt(0).toUpperCase() + formatted.slice(1) : formatted
 }
 
 /** "12 · 06 · 2027" en el idioma y zona horaria de la boda. */

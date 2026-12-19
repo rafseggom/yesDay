@@ -1,3 +1,4 @@
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { HomePage } from '@/pages/HomePage'
@@ -29,5 +30,11 @@ const router = createBrowserRouter([
 ])
 
 export default function App() {
-  return <RouterProvider router={router} />
+  return (
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domAnimation} strict>
+        <RouterProvider router={router} />
+      </LazyMotion>
+    </MotionConfig>
+  )
 }
