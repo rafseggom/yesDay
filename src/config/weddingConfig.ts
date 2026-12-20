@@ -569,6 +569,7 @@ export interface WeddingConfig {
     thanks: string
     note: string
     navLabel: string
+    adminLinkLabel: string
   }
   common: {
     skipToContent: string
@@ -1287,6 +1288,7 @@ export const weddingConfig = {
     thanks: 'Gracias por formar parte de nuestra historia.',
     note: 'Hecho con cariño para nuestro gran día.',
     navLabel: 'Secciones',
+    adminLinkLabel: 'Acceso privado',
   },
   common: {
     skipToContent: 'Saltar al contenido',

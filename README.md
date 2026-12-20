@@ -149,6 +149,7 @@ El alias `@/` apunta a `src/`.
 - `registerType: 'autoUpdate'` mantiene el service worker al día sin intervención.
 - Solo se precachean recursos estáticos propios. Las peticiones a Supabase no se cachean nunca, de modo que no se sirven datos de invitados desde el almacenamiento offline.
 - En desarrollo el service worker está desactivado; para probarlo usa `npm run build && npm run preview`.
+- La app instalada abre directamente `/admin` (`start_url`). Tras un despliegue nuevo, la primera apertura puede seguir mostrando la versión antigua mientras el service worker se actualiza en segundo plano: recarga una vez o cierra y vuelve a abrir la app. Si acabas de desplegar y `/admin` sigue mostrando una pantalla antigua, comprueba en Cloudflare que el último despliegue corresponde al último commit de `main`.
 
 ---
 
@@ -262,6 +263,14 @@ Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando
 ## Panel de administración (Fase 5)
 
 `/admin` se carga de forma diferida y no forma parte del bundle inicial de la web pública. Usa **Supabase Auth** (email + contraseña) con el registro público deshabilitado: cualquier usuario autenticado es administrador por RLS, así que crea la cuenta a mano desde el dashboard (ver [Puesta en marcha](#puesta-en-marcha)). La sesión se guarda en el navegador y se cierra con «Cerrar sesión».
+
+### Cómo entrar al panel
+
+- **Enlace en la web:** el pie de la web pública incluye un enlace discreto «Acceso privado» que lleva a `/admin`.
+- **App instalada (PWA):** el manifest usa `start_url: /admin`, así que al instalar la web y abrir el icono se entra directamente en la pantalla de acceso del panel. Si el móvil muestra una versión antigua tras un despliegue, cierra y vuelve a abrir la app (se actualiza sola) o desinstálala y vuelve a instalarla desde `/admin`.
+- **Solo entran las cuentas de Supabase Auth:** el registro público está deshabilitado y las cuentas se crean a mano en **Authentication > Users > Add user** (marca «Auto Confirm User»). Cualquier cuenta que exista ahí es administradora; si solo creas la de ella, solo entra ella. Si algún día quieres dar acceso a Javi u otra persona, crea otra cuenta.
+- **Ser invitada y administradora a la vez:** son dos identidades independientes y compatibles. Su confirmación como invitada es una fila de `guests` con su teléfono (entra en `/` con teléfono + PIN); el acceso al panel es su usuario de Supabase Auth (email + contraseña en `/admin`). El token de invitado (PIN) no sirve para entrar al panel: RLS solo considera administrador a un JWT válido de Supabase Auth.
+- **Para dejarla como primera confirmada:** crea su cuenta de Auth, entra en `/admin`, añádela en **Invitados** con su teléfono y confirma desde la web pública con su teléfono + PIN. El orden no afecta a la base de datos; si quieres que sea la primera, añádela antes que al resto.
 
 ### Pestañas
 
