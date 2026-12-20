@@ -3,6 +3,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { FaqSection } from '@/components/sections/FaqSection'
 import { GallerySection } from '@/components/sections/GallerySection'
+import { GiftSection } from '@/components/sections/GiftSection'
 import { HeroSection } from '@/components/sections/HeroSection'
 import { LocationsSection } from '@/components/sections/LocationsSection'
 import { MusicSection } from '@/components/sections/MusicSection'
@@ -41,6 +42,7 @@ export function HomePage() {
         <TimeCapsuleSection />
         {tableFinderEnabled ? <TableFinderSection /> : null}
         {galleryEnabled ? <GallerySection /> : null}
+        <GiftSection />
         <FaqSection />
       </main>
 

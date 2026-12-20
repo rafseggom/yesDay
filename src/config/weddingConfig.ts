@@ -72,7 +72,6 @@ export interface BusRoute {
 export type FaqItem =
   | { id: string; kind: 'text'; question: string; answer: string }
   | { id: string; kind: 'bus'; question: string }
-  | { id: string; kind: 'bank'; question: string }
 
 export interface QuickLink {
   id: QuickLinkId
@@ -118,6 +117,7 @@ export interface WeddingConfig {
     rsvp: string
     music: string
     timeCapsule: string
+    gifts: string
     faqs: string
   }
   hero: {
@@ -281,7 +281,7 @@ export interface WeddingConfig {
     note: string
   }
   bank: {
-    intro: string
+    section: SectionCopy
     ibanLabel: string
     /** PLACEHOLDER: IBAN de ejemplo, no valido para transferencias reales. */
     iban: string
@@ -766,6 +766,7 @@ export const weddingConfig = {
     rsvp: 'Confirmar',
     music: 'Música',
     timeCapsule: 'Cápsula',
+    gifts: 'Regalos',
     faqs: 'Info útil',
   },
   hero: {
@@ -1054,11 +1055,6 @@ export const weddingConfig = {
         kind: 'bus',
         question: '¿Cómo funciona el autobús?',
       },
-      {
-        id: 'bank',
-        kind: 'bank',
-        question: '¿Dónde puedo hacer un regalo?',
-      },
     ],
   },
   // PLACEHOLDER: horarios y paradas de autobús de ejemplo.
@@ -1103,8 +1099,12 @@ export const weddingConfig = {
   },
   // PLACEHOLDER: datos bancarios de ejemplo. El IBAN no es real.
   bank: {
-    intro:
-      'Tu presencia es nuestro mejor regalo. Si aun así quieres ayudarnos a empezar esta nueva etapa, puedes hacerlo en esta cuenta:',
+    section: {
+      eyebrow: 'Regalos',
+      title: 'Un detalle para nosotros',
+      description:
+        'Tu presencia es nuestro mejor regalo. Si aun así quieres ayudarnos a empezar esta nueva etapa, puedes hacerlo en esta cuenta:',
+    },
     ibanLabel: 'IBAN',
     iban: 'ES00 0000 0000 0000 0000 0000',
     holderLabel: 'Titulares',

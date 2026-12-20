@@ -8,6 +8,7 @@ export const SECTION_IDS = {
   rsvp: 'confirmar',
   music: 'musica',
   timeCapsule: 'capsula-del-tiempo',
+  gifts: 'regalos',
   tableFinder: 'buscador-de-mesa',
   gallery: 'album-de-fotos',
   faqs: 'info-util',
@@ -28,5 +29,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'rsvp', label: weddingConfig.nav.rsvp, href: `#${SECTION_IDS.rsvp}` },
   { id: 'music', label: weddingConfig.nav.music, href: `#${SECTION_IDS.music}` },
   { id: 'timeCapsule', label: weddingConfig.nav.timeCapsule, href: `#${SECTION_IDS.timeCapsule}` },
+  { id: 'gifts', label: weddingConfig.nav.gifts, href: `#${SECTION_IDS.gifts}` },
   { id: 'faqs', label: weddingConfig.nav.faqs, href: `#${SECTION_IDS.faqs}` },
 ]

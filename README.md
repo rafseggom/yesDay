@@ -178,7 +178,8 @@ La home (`/`) se compone de secciones independientes en `src/components/sections
 | `RsvpSection` | `#confirmar` | Fecha límite, acceso con teléfono + PIN y formulario de confirmación (asistencia, acompañantes, menú, alergias, autobús y email) con sesión recordada. |
 | `MusicSection` | `#musica` | Buscador de Spotify con debounce, añadir canciones sin duplicados, lista ordenada por votos y un voto por dispositivo. |
 | `TimeCapsuleSection` | `#capsula-del-tiempo` | Formulario de nombre + mensaje (máx. 1000) que inserta directamente en `time_capsule_messages` con la clave `anon`. La nota de que solo se leerá tras la boda es destacada. |
-| `FaqSection` | `#info-util` | Acordeón con código de vestimenta, horarios de autobús (ida y vuelta) y datos bancarios con botón «Copiar IBAN» (copia sin espacios) y confirmación accesible. |
+| `GiftSection` | `#regalos` | Sección propia y visible de regalos (también enlazada desde la cabecera y el pie con «Regalos»): tarjeta centrada con el IBAN, botón «Copiar IBAN» (copia sin espacios, con confirmación accesible) y titulares y concepto de la transferencia. |
+| `FaqSection` | `#info-util` | Acordeón con código de vestimenta y horarios de autobús (ida y vuelta). Los datos de regalos viven ahora en `GiftSection`. |
 
 Detalles técnicos:
 
