@@ -374,6 +374,7 @@ export interface WeddingConfig {
       tables: string
       songs: string
       capsule: string
+      gallery: string
       settings: string
     }
     states: {
@@ -662,6 +663,36 @@ export interface WeddingConfig {
         syncFailed: string
         generic: string
       }
+    }
+    gallery: {
+      title: string
+      description: string
+      countLabel: string
+      hiddenNotice: string
+      emptyTitle: string
+      emptyMessage: string
+      loadError: string
+      loadMoreLabel: string
+      selectPhotoLabel: string
+      deletePhotoLabel: string
+      zipAllLabel: string
+      zipSelectedLabel: string
+      selectedCountLabel: string
+      selectAllLabel: string
+      clearSelectionLabel: string
+      deleteSelectedLabel: string
+      refreshLabel: string
+      deletingLabel: string
+      zipFetchingLabel: string
+      zipCompressingLabel: string
+      zipReadyMessage: string
+      zipPartialMessage: string
+      zipError: string
+      deleteOneConfirm: string
+      deleteManyConfirm: string
+      deletedOneMessage: string
+      deletedManyMessage: string
+      deleteError: string
     }
   }
   footer: {
@@ -1190,6 +1221,7 @@ export const weddingConfig = {
       tables: 'Mesas',
       songs: 'Canciones',
       capsule: 'Cápsula',
+      gallery: 'Álbum',
       settings: 'Modos',
     },
     states: {
@@ -1495,6 +1527,41 @@ export const weddingConfig = {
         syncFailed: 'No se pudo actualizar la playlist. Inténtalo de nuevo.',
         generic: 'No se pudo completar la conexión con Spotify. Inténtalo de nuevo.',
       },
+    },
+    gallery: {
+      title: 'Álbum de fotos',
+      description:
+        'Gestiona las fotos que han subido los invitados: descárgalas en un ZIP o elimina las que quieras.',
+      countLabel: 'Fotos en el álbum: {count}',
+      hiddenNotice: 'El álbum está oculto en la web pública. Puedes activarlo en la pestaña Modos.',
+      emptyTitle: 'Todavía no hay fotos',
+      emptyMessage:
+        'Cuando los invitados suban fotos aparecerán aquí para que puedas verlas, descargarlas o eliminarlas.',
+      loadError: 'No se pudieron cargar las fotos del álbum.',
+      loadMoreLabel: 'Cargar más fotos',
+      selectPhotoLabel: 'Seleccionar foto',
+      deletePhotoLabel: 'Eliminar foto',
+      zipAllLabel: 'Descargar todas (ZIP)',
+      zipSelectedLabel: 'Descargar selección (ZIP)',
+      selectedCountLabel: '{count} seleccionadas',
+      selectAllLabel: 'Seleccionar todas las mostradas',
+      clearSelectionLabel: 'Quitar selección',
+      deleteSelectedLabel: 'Eliminar selección',
+      refreshLabel: 'Actualizar',
+      deletingLabel: 'Eliminando fotos...',
+      zipFetchingLabel: 'Preparando el ZIP... {done} de {total} fotos',
+      zipCompressingLabel: 'Comprimiendo el ZIP... {percent}%',
+      zipReadyMessage: 'ZIP listo con {count} fotos.',
+      zipPartialMessage:
+        'Se descargaron {done} de {total} fotos; el resto no se pudo descargar.',
+      zipError: 'No se pudo descargar ninguna foto. Inténtalo de nuevo.',
+      deleteOneConfirm:
+        '¿Eliminar esta foto del álbum? También se borrará del almacenamiento y no se podrá recuperar.',
+      deleteManyConfirm:
+        '¿Eliminar {count} fotos del álbum? También se borrarán del almacenamiento y no se podrá recuperar.',
+      deletedOneMessage: 'Foto eliminada del álbum.',
+      deletedManyMessage: '{count} fotos eliminadas del álbum.',
+      deleteError: 'No se pudieron eliminar las fotos. Inténtalo de nuevo.',
     },
   },
   footer: {

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import {
   Armchair,
+  Images,
   LayoutDashboard,
   LoaderCircle,
   LockKeyhole,
@@ -26,6 +27,7 @@ import { isSpotifyCallbackUrl } from '@/lib/spotifyAdmin'
 import { CapsuleTab } from '@/components/admin/CapsuleTab'
 import type { CapsuleState } from '@/components/admin/CapsuleTab'
 import { DashboardTab } from '@/components/admin/DashboardTab'
+import { GalleryTab } from '@/components/admin/GalleryTab'
 import { GuestsTab } from '@/components/admin/GuestsTab'
 import { SettingsTab } from '@/components/admin/SettingsTab'
 import { SongsTab } from '@/components/admin/SongsTab'
@@ -33,13 +35,21 @@ import { TablesTab } from '@/components/admin/TablesTab'
 
 const { admin, couple, site, common } = weddingConfig
 
-type AdminTab = 'dashboard' | 'guests' | 'tables' | 'songs' | 'capsule' | 'settings'
+type AdminTab =
+  | 'dashboard'
+  | 'guests'
+  | 'tables'
+  | 'songs'
+  | 'gallery'
+  | 'capsule'
+  | 'settings'
 
 const TABS: Array<{ id: AdminTab; label: string; icon: LucideIcon }> = [
   { id: 'dashboard', label: admin.nav.dashboard, icon: LayoutDashboard },
   { id: 'guests', label: admin.nav.guests, icon: Users },
   { id: 'tables', label: admin.nav.tables, icon: Armchair },
   { id: 'songs', label: admin.nav.songs, icon: Music },
+  { id: 'gallery', label: admin.nav.gallery, icon: Images },
   { id: 'capsule', label: admin.nav.capsule, icon: LockKeyhole },
   { id: 'settings', label: admin.nav.settings, icon: SlidersHorizontal },
 ]
@@ -303,6 +313,8 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
               <TablesTab guests={guests} tables={tables} onRefresh={loadCore} />
             ) : tab === 'songs' ? (
               <SongsTab songs={songs} onRefresh={loadCore} />
+            ) : tab === 'gallery' ? (
+              <GalleryTab galleryEnabled={config.gallery_enabled} />
             ) : tab === 'capsule' ? (
               <CapsuleTab
                 weddingDateISO={config.wedding_date}

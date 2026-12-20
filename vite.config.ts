@@ -59,13 +59,14 @@ export default defineConfig({
         // datos de invitados desde la cache.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         // Fuera del precache los chunks pesados que solo usa el panel (/admin)
-        // o que se cargan bajo demanda (PDFs y supabase-js).
+        // o que se cargan bajo demanda (PDFs, ZIP y supabase-js).
         globIgnores: [
           '**/supabase-*.js',
           '**/jspdf*.js',
           '**/html2canvas-*.js',
           '**/purify*.js',
           '**/index.es-*.js',
+          '**/jszip*.js',
         ],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,

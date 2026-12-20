@@ -20,7 +20,7 @@ Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reu
 | Tipografías | Cormorant Garamond y Jost, autoalojadas con `@fontsource` |
 | Despliegue | Cloudflare Workers con assets estáticos (`wrangler.jsonc` con fallback SPA) |
 
-Librerías destacadas del panel y la Fase 6: `jspdf` + `jspdf-autotable` (PDFs), `@dnd-kit/core` (drag & drop de invitados en las mesas) y `browser-image-compression` (compresión de fotos en el móvil).
+Librerías destacadas del panel y la Fase 6: `jspdf` + `jspdf-autotable` (PDFs), `@dnd-kit/core` (drag & drop de invitados en las mesas), `browser-image-compression` (compresión de fotos en el móvil) y `jszip` (descarga del álbum en ZIP desde el panel).
 
 ---
 
@@ -108,7 +108,7 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 │  └─ images/                    # Imágenes públicas (placeholder del hero)
 ├─ src/
 │  ├─ components/
-│  │  ├─ admin/                  # Login, AdminShell, Dashboard, Invitados, Mesas, Canciones/Spotify, Cápsula, Modos, PDFs
+│  │  ├─ admin/                  # Login, AdminShell, Dashboard, Invitados, Mesas, Canciones/Spotify, Álbum, Cápsula, Modos, PDFs
 │  │  ├─ layout/                 # RootLayout, SiteHeader, DayBHeader (Modo Día B), SiteFooter
 │  │  ├─ music/                  # SongSearch, SongList y SongArt
 │  │  ├─ rsvp/                   # RsvpAuthCard y RsvpForm
@@ -294,7 +294,7 @@ Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando
   - `boda-isabel-y-javi-canciones.pdf`: ranking por votos para el DJ.
   - `boda-isabel-y-javi-mesas.pdf`: mesas con forma, ocupación y plazas, invitados por mesa y sección de confirmados sin mesa asignada (lista para la Fase 6).
 - **WhatsApp**: `src/lib/whatsapp.ts` construye `https://wa.me/<telefono>?text=<mensaje>`; la plantilla está en `admin.guests.whatsappMessage` con el marcador `{nombre}`.
-- **Build**: `vite.config.ts` separa `react-vendor` y `motion-vendor` en chunks propios y excluye del precache PWA los chunks de `jspdf`, `html2canvas`, `purify`, `index.es` y `supabase` (se descargan bajo demanda).
+- **Build**: `vite.config.ts` separa `react-vendor` y `motion-vendor` en chunks propios y excluye del precache PWA los chunks de `jspdf`, `html2canvas`, `purify`, `index.es`, `jszip` y `supabase` (se descargan bajo demanda).
 
 ---
 
@@ -410,6 +410,14 @@ npm test                 # esquema/RLS + lógica de funciones
 - **Alternativa táctil y accesible**: tocar una ficha la selecciona (se muestra un aviso «Asignando a …»), aparecen los botones «Sentar aquí» en cada mesa y tocar una mesa la asigna; el botón «Cancelar» o volver a tocar la ficha cancela. Cada ficha sentada tiene una X para quitarla de la mesa. Funciona también con teclado (Enter/Espacio sobre las fichas y botones).
 - **CRUD de mesas**: crear (nombre único de 1 a 60 caracteres, forma redonda/rectangular y capacidad de 1 a 40), editar y eliminar con confirmación. Al eliminar una mesa, la FK `on delete set null` deja a sus invitados sin asignar. Errores específicos para nombre duplicado (`23505`), validaciones y fallos de red.
 - El PDF de Mesas del Resumen ya refleja estas asignaciones.
+
+### Panel: álbum de fotos (`Álbum`)
+
+- Nueva pestaña **Álbum** en `/admin` para gestionar las fotos subidas por los invitados. Lista las fotos de más reciente a más antigua con paginación de 24 (`Cargar más fotos`), contador total y lightbox accesible (cierre con `Escape`, clic fuera o botón). Las fotos se siguen pudiendo gestionar aunque el álbum esté oculto en la web pública; en ese caso se muestra un aviso que recuerda activarlo en **Modos**.
+- **Selección**: casilla en cada foto, `Seleccionar todas las mostradas` (las cargadas en la página actual), `Quitar selección` y contador de seleccionadas. Las acciones de selección y borrado se deshabilitan mientras hay una descarga o borrado en curso.
+- **Descargar en ZIP**: `Descargar todas (ZIP)` recupera todas las fotos del álbum (paginando de 100 en 100, con tope de seguridad de 5000) y `Descargar selección (ZIP)` empaqueta solo las seleccionadas. `src/lib/adminPhotos.ts` descarga las imágenes con 4 peticiones en paralelo, las ordena de más antigua a más reciente y las mete en `boda-isabel-y-javi-fotos.zip` con nombres secuenciales `foto-001.jpg`, `foto-002.png`... (extensión según el fichero original). Se usa compresión `STORE` porque JPEG/PNG/WebP ya están comprimidos, así el ZIP se genera antes y ocupa casi lo mismo; `jszip` se importa de forma dinámica. Durante el proceso se muestra el progreso (`Preparando el ZIP... X de Y fotos`, `Comprimiendo el ZIP... N%`). Si alguna foto falla se descarga el ZIP con las disponibles y se avisa (`Se descargaron X de Y fotos; el resto no se pudo descargar.`); si fallan todas, se muestra un error sin descargar nada.
+- **Eliminar**: botón de papelera en cada foto o `Eliminar selección`, siempre con confirmación explícita (`¿Eliminar esta foto del álbum?` / `¿Eliminar N fotos del álbum?`) que avisa de que también se borran del almacenamiento y no se pueden recuperar. El borrado va por lotes de 100: primero elimina los objetos del bucket `event-photos` y solo si se han borrado elimina las filas de `event_photos`; si un lote falla, conserva la fila para no dejar fotos huérfanas y muestra error. Al terminar recarga la primera página y muestra el éxito (`Foto eliminada del álbum.` / `N fotos eliminadas del álbum.`).
+- **Permisos**: ya cubiertos por el esquema SQL de la Fase 2 (`event_photos_admin_delete` en `event_photos` y `event_photos_storage_admin_manage` en `storage.objects`, ambos solo para `authenticated` con `is_admin()`); no hace falta ejecutar SQL adicional. Los estados de carga, álbum vacío, error de carga con `Reintentar`, álbum oculto y errores de descarga/borrado tienen mensajes propios.
 
 ### Panel: Spotify (`Canciones` → `Playlist de Spotify`)
 
