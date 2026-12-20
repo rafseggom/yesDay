@@ -2,8 +2,65 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import type { Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { weddingConfig } from './src/config/weddingConfig.ts'
+import {
+  buildLocationIcs,
+  getCalendarLocations,
+  getLocationIcsFilename,
+} from './src/lib/ics.ts'
+
+/**
+ * Genera los .ics publicos de ceremonia y celebracion en dist/calendar y los
+ * sirve en desarrollo. Asi el enlace de Apple Calendar apunta a una URL real
+ * que iOS entrega a su hoja nativa de Calendario, sin descargas manuales.
+ */
+function calendarIcsPlugin(): Plugin {
+  function calendarFiles() {
+    return getCalendarLocations().map((location) => {
+      const filename = getLocationIcsFilename(location)
+      return {
+        url: `/calendar/${encodeURIComponent(filename)}`,
+        fileName: `calendar/${filename}`,
+        source: buildLocationIcs(location),
+      }
+    })
+  }
+
+  return {
+    name: 'wedding-calendar-ics',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          next()
+          return
+        }
+
+        const pathname = (request.url ?? '').split('?')[0]
+        const file = calendarFiles().find((entry) => entry.url === pathname)
+        if (!file) {
+          next()
+          return
+        }
+
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'text/calendar; charset=utf-8')
+        response.setHeader('Cache-Control', 'no-cache')
+        response.end(request.method === 'HEAD' ? undefined : file.source)
+      })
+    },
+    generateBundle() {
+      for (const file of calendarFiles()) {
+        this.emitFile({
+          type: 'asset',
+          fileName: file.fileName,
+          source: file.source,
+        })
+      }
+    },
+  }
+}
 
 // PWA pensada principalmente para instalar el panel privado (/admin) en el
 // movil de los novios. El manifest toma los nombres de weddingConfig y los
@@ -12,6 +69,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    calendarIcsPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',

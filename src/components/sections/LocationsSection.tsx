@@ -1,9 +1,10 @@
 import { CalendarPlus, Clock, Gem, MapPin, Wine } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
 import type { LocationInfo } from '@/config/weddingConfig'
-import { downloadLocationIcs } from '@/lib/ics'
 import { SECTION_IDS } from '@/lib/sections'
+import { AddToCalendarDialog } from '@/components/sections/AddToCalendarDialog'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 
@@ -16,7 +17,15 @@ const LOCATION_ICONS: Record<LocationInfo['id'], LucideIcon> = {
 
 const LOCATION_CARDS: LocationInfo[] = [locations.ceremony, locations.celebration]
 
+interface CalendarDialogState {
+  location: LocationInfo
+  trigger: HTMLButtonElement | null
+}
+
 export function LocationsSection() {
+  const [calendarDialog, setCalendarDialog] = useState<CalendarDialogState | null>(null)
+  const closeCalendarDialog = useCallback(() => setCalendarDialog(null), [])
+
   return (
     <section
       id={SECTION_IDS.location}
@@ -79,7 +88,11 @@ export function LocationsSection() {
                       <button
                         type="button"
                         className="btn btn-secondary whitespace-nowrap px-5"
-                        onClick={() => downloadLocationIcs(location)}
+                        onClick={(event) =>
+                          setCalendarDialog({ location, trigger: event.currentTarget })
+                        }
+                        aria-haspopup="dialog"
+                        aria-label={`${location.calendarCtaLabel}: ${location.name}`}
                       >
                         <CalendarPlus className="size-4" aria-hidden />
                         {location.calendarCtaLabel}
@@ -92,6 +105,14 @@ export function LocationsSection() {
           })}
         </div>
       </div>
+
+      {calendarDialog ? (
+        <AddToCalendarDialog
+          location={calendarDialog.location}
+          onClose={closeCalendarDialog}
+          returnFocusTo={calendarDialog.trigger}
+        />
+      ) : null}
     </section>
   )
 }

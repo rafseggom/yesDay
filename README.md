@@ -173,7 +173,7 @@ La home (`/`) se compone de secciones independientes en `src/components/sections
 | Sección | Ancla | Qué hace |
 | --- | --- | --- |
 | `HeroSection` | `#inicio` | Nombres, fecha, ciudad, ilustración en arco, cuenta atrás en vivo (`useCountdown`, se detiene al llegar a cero) y CTA que baja suavemente a la confirmación. |
-| `LocationsSection` | `#donde-y-cuando` | Tarjetas de ceremonia y celebración con enlace a Google Maps y botón que genera y descarga un `.ics` al vuelo (`src/lib/ics.ts`). |
+| `LocationsSection` | `#donde-y-cuando` | Tarjetas de ceremonia y celebración con enlace a Google Maps y botón «Añadir al calendario» que abre `AddToCalendarDialog` con opciones para Google Calendar, Apple Calendar / iPhone y Outlook. |
 | `TimelineSection` | `#itinerario` | Línea de tiempo vertical minimalista con iconos de `lucide-react`. |
 | `RsvpSection` | `#confirmar` | Fecha límite, acceso con teléfono + PIN y formulario de confirmación (asistencia, acompañantes, menú, alergias, autobús y email) con sesión recordada. |
 | `MusicSection` | `#musica` | Buscador de Spotify con debounce, añadir canciones sin duplicados, lista ordenada por votos y un voto por dispositivo. |
@@ -183,7 +183,11 @@ La home (`/`) se compone de secciones independientes en `src/components/sections
 Detalles técnicos:
 
 - **Cabecera fija** (`SiteHeader`): en escritorio muestra los enlaces y un botón «Confirmar»; en móvil y tablet abre un menú desplegable con foco en el primer enlace, cierre con `Escape` (devolviendo el foco al botón) y cierre al pulsar cualquier enlace. Las anclas dejan hueco para la cabecera gracias a `scroll-margin-top`.
-- **`.ics`**: fechas en UTC a partir de `dateISO` y de la hora local de cada lugar (`getEventDate`), texto escapado según RFC 5545, líneas plegadas a 75 octetos sin romper caracteres multibyte, alarma un día antes y nombre `boda-isabel-y-javi-<evento>.ics`.
+- **Añadir al calendario** (`src/lib/ics.ts` + `AddToCalendarDialog`): panel emergente accesible (foco atrapado, `Escape`, clic fuera y retorno del foco al botón) con tres opciones, sin consumir ninguna API de calendario ni pedir OAuth:
+  - **Google Calendar**: enlace `https://calendar.google.com/calendar/render?action=TEMPLATE&text=…&dates=…&details=…&location=…` que abre el evento ya rellenado; el invitado solo pulsa Guardar. En Android se abre la app de Google Calendar si está instalada y en iOS el navegador.
+  - **Apple Calendar / iPhone**: enlace `type="text/calendar"` (sin atributo `download`) a los `.ics` públicos `/calendar/boda-isabel-y-javi-<evento>.ics`, para que Safari en iOS los entregue a su hoja nativa de Calendario. El plugin `calendarIcsPlugin` de `vite.config.ts` emite esos archivos en `dist/calendar/` durante el build y los sirve con `Content-Type: text/calendar` desde el middleware de desarrollo.
+  - **Outlook**: enlace `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=…&startdt=…&enddt=…&body=…&location=…` con el evento ya rellenado.
+  - Los `.ics` usan fechas en UTC a partir de `dateISO` y de la hora local de cada lugar (`getEventDate`), texto escapado según RFC 5545, líneas plegadas a 75 octetos sin romper caracteres multibyte, alarma un día antes y nombre `boda-isabel-y-javi-<evento>.ics`. Los textos del panel viven en `weddingConfig.calendar.dialog`.
 - **Cápsula del tiempo**: el formulario valida espacios en blanco, muestra estados de carga, error y éxito, y usa importación dinámica de `supabase-js` para que la web pública no cargue esa librería hasta que alguien envía un mensaje. No usa `.select()` porque `anon` solo tiene permiso `INSERT`.
 - **Animaciones**: `LazyMotion` + `domAnimation` con `MotionConfig reducedMotion="user"`; `Reveal` y los paneles del acordeón respetan `prefers-reduced-motion`.
 - **Sin emojis**: todos los iconos son SVG de `lucide-react` y todos los textos visibles salen de `weddingConfig.ts`.

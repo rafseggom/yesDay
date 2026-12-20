@@ -1,4 +1,4 @@
-import { weddingConfig } from '@/config/weddingConfig'
+import { weddingConfig } from '../config/weddingConfig.ts'
 
 const OFFSET_PATTERN = /(Z|[+-]\d{2}:\d{2})$/
 

@@ -149,6 +149,19 @@ export interface WeddingConfig {
     uidDomain: string
     /** Prefijo del nombre de archivo .ics generado. */
     filenamePrefix: string
+    /** Textos del panel para anadir un evento al calendario. */
+    dialog: {
+      title: string
+      description: string
+      closeLabel: string
+      googleLabel: string
+      googleHint: string
+      appleLabel: string
+      appleHint: string
+      outlookLabel: string
+      outlookHint: string
+      footnote: string
+    }
   }
   timeline: {
     section: SectionCopy
@@ -810,6 +823,22 @@ export const weddingConfig = {
   calendar: {
     uidDomain: 'brindis.example.com',
     filenamePrefix: 'boda-isabel-y-javi',
+    dialog: {
+      title: 'Añadir a tu calendario',
+      description:
+        'Elige tu calendario. El evento se abrirá ya rellenado con la fecha, la hora y el lugar; solo tienes que comprobarlo y guardarlo.',
+      closeLabel: 'Cerrar',
+      googleLabel: 'Google Calendar',
+      googleHint:
+        'Se abre con el evento listo para guardar. En Android se abre la app si la tienes instalada.',
+      appleLabel: 'Apple Calendar / iPhone',
+      appleHint:
+        'En iPhone y iPad se abre la opción nativa para añadir el evento a tu calendario. En Mac y ordenador descarga el archivo .ics.',
+      outlookLabel: 'Outlook',
+      outlookHint: 'Se abre con el evento listo para guardar.',
+      footnote:
+        '¿Usas otro calendario? El archivo .ics de Apple Calendar también funciona en la mayoría de apps.',
+    },
   },
   timeline: {
     section: {
