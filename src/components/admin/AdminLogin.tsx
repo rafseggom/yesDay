@@ -11,6 +11,57 @@ const { admin, site } = weddingConfig
 const iconButtonClass =
   'absolute right-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink'
 
+interface AuthErrorLike {
+  status?: number
+  code?: string
+  message: string
+}
+
+/**
+ * Traduce el error de Supabase Auth a un mensaje util. Un 422 no significa
+ * contrasena incorrecta (eso es 400 invalid_credentials): suele indicar que el
+ * proveedor Email esta desactivado, que el correo no tiene formato valido o
+ * que la cuenta esta bloqueada.
+ */
+function resolveLoginError(error: AuthErrorLike): string {
+  const errors = admin.login.errors
+  const code = error.code ?? ''
+  const message = error.message.toLowerCase()
+
+  if (code === 'email_provider_disabled' || message.includes('email logins are disabled')) {
+    return errors.emailProviderDisabled
+  }
+  if (code === 'email_not_confirmed' || message.includes('email not confirmed')) {
+    return errors.emailNotConfirmed
+  }
+  if (code === 'user_banned' || message.includes('banned')) return errors.userBanned
+  if (
+    code === 'over_request_rate_limit' ||
+    error.status === 429 ||
+    message.includes('rate limit')
+  ) {
+    return errors.rateLimited
+  }
+  if (code === 'weak_password' || message.includes('weak')) return errors.weakPassword
+  if (code === 'validation_failed' || error.status === 422) {
+    if (
+      message.includes('email') &&
+      (message.includes('invalid') || message.includes('validate'))
+    ) {
+      return errors.invalidEmail
+    }
+    return errors.unprocessable
+  }
+  if (
+    code === 'invalid_credentials' ||
+    error.status === 400 ||
+    message.includes('invalid login credentials')
+  ) {
+    return errors.invalidCredentials
+  }
+  return errors.generic
+}
+
 export function AdminLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,12 +87,7 @@ export function AdminLogin() {
       })
 
       if (signInError) {
-        const message = signInError.message.toLowerCase()
-        const invalid =
-          signInError.status === 400 ||
-          message.includes('invalid') ||
-          message.includes('credentials')
-        setError(invalid ? admin.login.errors.invalidCredentials : admin.login.errors.generic)
+        setError(resolveLoginError(signInError))
       }
     } catch {
       setError(admin.login.errors.generic)
@@ -84,6 +130,8 @@ export function AdminLogin() {
                 type="email"
                 inputMode="email"
                 autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
                 placeholder={admin.login.emailPlaceholder}
                 className="field-input"

@@ -348,6 +348,13 @@ export interface WeddingConfig {
       backToSiteLabel: string
       errors: {
         invalidCredentials: string
+        emailProviderDisabled: string
+        emailNotConfirmed: string
+        invalidEmail: string
+        unprocessable: string
+        rateLimited: string
+        userBanned: string
+        weakPassword: string
         notConfigured: string
         generic: string
       }
@@ -1059,6 +1066,19 @@ export const weddingConfig = {
       backToSiteLabel: 'Volver a la web',
       errors: {
         invalidCredentials: 'Correo o contraseña incorrectos.',
+        emailProviderDisabled:
+          'El acceso con correo está desactivado en Supabase. En Authentication > Providers > Email, activa «Enable Email provider» y deja desactivado solo el registro de nuevos usuarios.',
+        emailNotConfirmed:
+          'Tu correo aún no está confirmado en Supabase. Créalo con «Auto Confirm User» o confírmalo desde Authentication > Users.',
+        invalidEmail:
+          'El correo no tiene un formato válido. Usa una dirección completa, por ejemplo nombre@dominio.com.',
+        unprocessable:
+          'Supabase ha rechazado la solicitud (422). Comprueba que el proveedor Email está activo, que el usuario existe y que el correo es válido.',
+        rateLimited:
+          'Demasiados intentos seguidos. Espera unos minutos antes de volver a intentarlo.',
+        userBanned: 'Esta cuenta está bloqueada en Supabase Auth.',
+        weakPassword:
+          'Supabase rechaza esta contraseña por débil. Créala de nuevo con más longitud y variedad.',
         notConfigured: 'Falta configurar las variables de Supabase en este entorno.',
         generic: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
       },
