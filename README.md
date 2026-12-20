@@ -2,7 +2,7 @@
 
 Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reutilizarse cambiando únicamente la configuración. Incluye web pública para los invitados y un panel privado instalable como PWA para los novios.
 
-> **Estado:** Fases 1 a 4 completadas (base del frontend, sistema de diseño, PWA, esquema SQL con RLS, workflows de automatización, web pública completa, Edge Functions de RSVP/Spotify/recordatorio e integración de RSVP y Música). El resto de fases se detallan en la [hoja de ruta](#hoja-de-ruta).
+> **Estado:** Fases 1 a 5 completadas (base del frontend, sistema de diseño, PWA, esquema SQL con RLS, workflows de automatización, web pública completa, Edge Functions de RSVP/Spotify/recordatorio, integración de RSVP y Música y panel `/admin` con Auth, dashboard, invitados, PDFs, modos y cápsula). Solo queda la Fase 6 (mesas, buscador público, álbum y OAuth de Spotify).
 
 ---
 
@@ -16,10 +16,11 @@ Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reu
 | Animación e iconos | `framer-motion` y `lucide-react` (sin emojis en la interfaz) |
 | Backend | Supabase (PostgreSQL, Auth, Storage y Edge Functions) |
 | PWA | `vite-plugin-pwa` (instalable en iOS y Android, orientada a `/admin`) |
+| Panel privado | Supabase Auth (email + contraseña) y PDFs en cliente con `jspdf` + `jspdf-autotable` |
 | Tipografías | Cormorant Garamond y Jost, autoalojadas con `@fontsource` |
 | Despliegue | Cloudflare Workers con assets estáticos (`wrangler.jsonc` con fallback SPA) |
 
-Dependencias que se incorporan en fases posteriores: `@dnd-kit/core`, `jspdf`, `jspdf-autotable` y `browser-image-compression`.
+Dependencias que se incorporan en la Fase 6: `@dnd-kit/core` y `browser-image-compression` (`jspdf` y `jspdf-autotable` ya se usan en el panel).
 
 ---
 
@@ -61,9 +62,9 @@ Todo el contenido visible (nombres de los novios, fecha, lugares, enlaces de Goo
 src/config/weddingConfig.ts
 ```
 
-- Los novios son **Isabel y Javi**; los apellidos, la fecha, los lugares, el IBAN y el resto de datos marcados como `PLACEHOLDER` son de ejemplo y deben sustituirse por los reales.
+- Los novios son **Isabel y Javi** (de momento solo los nombres, sin apellidos). La fecha es el **sábado 4 de septiembre de 2027**; la hora, los lugares, el IBAN y el resto de datos marcados como `PLACEHOLDER` son de ejemplo y deben sustituirse por los reales.
 - El archivo está tipado (`satisfies WeddingConfig`), así que el editor avisa si falta algún campo o si un identificador de menú no es válido.
-- Las fechas se guardan en ISO 8601 con zona horaria (`2027-06-12T18:00:00+02:00`) y se formatean con `Intl` según `site.locale` y `site.timeZone`.
+- Las fechas se guardan en ISO 8601 con zona horaria (`2027-09-04T18:00:00+02:00`) y se formatean con `Intl` según `site.locale` y `site.timeZone`.
 - La fecha límite de confirmación y el número de días para activar el Modo Día B también viven aquí.
 
 ### 2. Identidad visual
@@ -107,14 +108,15 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 │  └─ images/                    # Imágenes públicas (placeholder del hero)
 ├─ src/
 │  ├─ components/
+│  │  ├─ admin/                  # Login, AdminShell, Dashboard, Invitados, Canciones, Cápsula, Modos, PDFs
 │  │  ├─ layout/                 # RootLayout, SiteHeader (menú móvil), SiteFooter
-│  │  ├─ rsvp/                   # RsvpAuthCard y RsvpForm
 │  │  ├─ music/                  # SongSearch, SongList y SongArt
+│  │  ├─ rsvp/                   # RsvpAuthCard y RsvpForm
 │  │  ├─ sections/               # Hero, Dónde y cuándo, Itinerario, RSVP, Música, Cápsula, FAQs
 │  │  └─ ui/                     # Reveal (framer-motion) y SectionHeading
-│  ├─ config/weddingConfig.ts    # Toda la configuración de la boda
+│  ├─ config/weddingConfig.ts    # Toda la configuración de la boda (pública y del panel)
 │  ├─ hooks/                     # useCountdown, useDocumentMeta y useIsVisible
-│  ├─ lib/                       # dates, ics, clipboard, supabase, env, rsvp, spotify, music, sections, database.types
+│  ├─ lib/                       # dates, ics, clipboard, supabase, env, rsvp, spotify, music, sections, admin*, format, whatsapp, database.types
 │  ├─ pages/                     # HomePage, AdminPage (lazy), NotFoundPage
 │  ├─ App.tsx                    # Router + MotionConfig/LazyMotion
 │  ├─ index.css                  # Tailwind + tokens de diseño + componentes
@@ -208,7 +210,14 @@ Supabase se necesita ya en esta fase para aplicar el esquema y probar los workfl
 
 7. Despliega las Edge Functions y configura sus secretos (ver [Edge Functions e integración](#edge-functions-e-integración-fase-4)).
 
-Las fechas semilla de `wedding_config` (12/06/2027 y 15/05/2027) son placeholders: deben coincidir con `weddingConfig.ts` o actualizarse después desde el panel.
+Las fechas semilla de `wedding_config` (04/09/2027 y 31/07/2027) son placeholders: deben coincidir con `weddingConfig.ts`. Si ya habías ejecutado el esquema con las fechas antiguas, actualízalas en SQL Editor:
+
+```sql
+update public.wedding_config
+set wedding_date = '2027-09-04T18:00:00+02:00',
+    rsvp_deadline = '2027-07-31T23:59:59+02:00'
+where id = 1;
+```
 
 ### Esquema y seguridad
 
@@ -247,6 +256,34 @@ npm run test:schema
 ```
 
 Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando los roles, `auth.uid()` y el esquema `storage` de Supabase. Comprueba 57 casos: acceso de `anon` y admin, cápsula del tiempo bloqueada hasta la boda, Modo Día B, canciones y votos, buscador de mesa (incluidos comodines y teléfonos), galería, `spotify_auth` y que el script es idempotente. No sustituye una prueba contra el Supabase real, pero evita regresiones de RLS sin Docker.
+
+---
+
+## Panel de administración (Fase 5)
+
+`/admin` se carga de forma diferida y no forma parte del bundle inicial de la web pública. Usa **Supabase Auth** (email + contraseña) con el registro público deshabilitado: cualquier usuario autenticado es administrador por RLS, así que crea la cuenta a mano desde el dashboard (ver [Puesta en marcha](#puesta-en-marcha)). La sesión se guarda en el navegador y se cierra con «Cerrar sesión».
+
+### Pestañas
+
+| Pestaña | Qué ofrece |
+| --- | --- |
+| **Resumen** | Contadores en vivo: invitados totales, confirmados (y personas contando acompañantes), pendientes, no asisten, desglose de menús entre confirmados, alergias y plazas de autobús de ida y vuelta (invitado + acompañantes por cada reserva con bus). Incluye las cuatro descargas PDF. |
+| **Invitados** | Buscador por nombre, teléfono o correo y filtros por estado, menú y autobús. Alta, edición, borrado y restablecimiento del PIN. En móvil se muestran tarjetas y en escritorio una tabla. Cada invitado tiene su enlace de **recordatorio por WhatsApp** (`wa.me`, prefijo 34 automático para números de 9 dígitos) con el mensaje pre-rellenado. |
+| **Canciones** | Ranking ordenado por votos, borrado con confirmación y descarga del PDF para el DJ. |
+| **Cápsula** | Bloqueada visualmente y sin consultar la base de datos hasta que `wedding_date` ya pasó (además de la protección RLS). Cuando se desbloquea lista los mensajes del más reciente al más antiguo. |
+| **Modos** | Modo Día B en tres estados (`auto` = 7 días antes, `on` forzado, `off` desactivado, con indicador de si está activo ahora mismo), interruptor del buscador de mesa y del álbum de fotos. Muestra la fecha de la boda configurada. |
+
+### Detalles técnicos
+
+- **Actualización**: carga inicial, botón de actualizar, al recuperar el foco o la visibilidad de la pestaña y sondeo cada 15 s mientras la pestaña está visible. Cada alta, edición, borrado o cambio de modo refresca los datos. No usa websockets para mantener el panel sencillo y compatible con RLS.
+- **Invitados**: el teléfono se guarda solo con dígitos (9 a 15) y el correo en minúsculas. Si el estado no es «Confirmado» se limpian acompañantes, menú, alergias y autobuses. El teléfono duplicado (error `23505`) se muestra como mensaje junto al formulario. Restablecer PIN borra `pin_hash`, `pin_set_at` y los contadores de bloqueo para que el invitado elija uno nuevo en su siguiente acceso.
+- **PDFs** (`src/lib/adminPdfs.ts`): se generan en el cliente con `jspdf` + `jspdf-autotable` cargados de forma dinámica al pulsar cada botón (no engordan el bundle inicial ni el precache PWA). Cabecera con los nombres y el nombre del proyecto, pie con fecha de generación y paginación, tablas en verde oliva y filas alternas crema:
+  - `boda-isabel-y-javi-catering.pdf`: resumen de comensales y menús + confirmados con personas, menú y alergias destacadas en rojo.
+  - `boda-isabel-y-javi-invitados.pdf`: todos los invitados con teléfono, correo, estado, acompañantes y autobuses.
+  - `boda-isabel-y-javi-canciones.pdf`: ranking por votos para el DJ.
+  - `boda-isabel-y-javi-mesas.pdf`: mesas con forma, ocupación y plazas, invitados por mesa y sección de confirmados sin mesa asignada (lista para la Fase 6).
+- **WhatsApp**: `src/lib/whatsapp.ts` construye `https://wa.me/<telefono>?text=<mensaje>`; la plantilla está en `admin.guests.whatsappMessage` con el marcador `{nombre}`.
+- **Build**: `vite.config.ts` separa `react-vendor` y `motion-vendor` en chunks propios y excluye del precache PWA los chunks de `jspdf`, `html2canvas`, `purify`, `index.es` y `supabase` (se descargan bajo demanda).
 
 ---
 
@@ -374,7 +411,7 @@ Si el proyecto de Cloudflare se creó con otro nombre de Worker, cambia `name` e
 - [x] **Fase 2.** Esquema SQL con RLS (`supabase/schema.sql`), `.env.example` y workflows de GitHub Actions (keep-alive y recordatorio).
 - [x] **Fase 3.** Web pública: Hero con cuenta atrás, Dónde y cuándo + `.ics`, Itinerario, FAQs y Cápsula del tiempo (RSVP y Música quedan como secciones provisionales hasta la Fase 4).
 - [x] **Fase 4.** Edge Functions (`rsvp-auth`, `spotify-search` y `reminder-email`) e integración de RSVP (teléfono + PIN) y del buscador/votaciones de música.
-- [ ] **Fase 5.** Panel `/admin`: Supabase Auth, dashboard, invitados, exportación de PDFs, controles de modo y cápsula del tiempo.
+- [x] **Fase 5.** Panel `/admin`: Supabase Auth, dashboard con contadores, gestión de invitados con WhatsApp, exportación de los 4 PDFs, controles de modo y cápsula del tiempo bloqueada hasta la boda.
 - [ ] **Fase 6.** Gestor de mesas con `@dnd-kit/core`, buscador de mesa público, álbum colaborativo y OAuth PKCE de Spotify.
 
 ---

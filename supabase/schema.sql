@@ -14,8 +14,13 @@
 --     deshabilitado en Supabase Auth y las cuentas se crean a mano.
 --   - service_role (Edge Functions): acceso total, se usa solo en servidor.
 --
--- Las fechas de ejemplo (12/06/2027) son PLACEHOLDER: ajústalas aquí y en
--- src/config/weddingConfig.ts antes de publicar.
+-- Las fechas semilla (04/09/2027 y 31/07/2027) son PLACEHOLDER: ajústalas aquí
+-- y en src/config/weddingConfig.ts antes de publicar. Si la fila ya existe,
+-- actualízala con:
+--   update public.wedding_config
+--   set wedding_date = '2027-09-04T18:00:00+02:00',
+--       rsvp_deadline = '2027-07-31T23:59:59+02:00'
+--   where id = 1;
 -- =============================================================================
 
 begin;
@@ -177,7 +182,7 @@ create index if not exists time_capsule_messages_created_at_idx
 
 -- 2.7 Metadatos de las fotos del álbum colaborativo. El archivo vive en el
 -- bucket público event-photos de Supabase Storage; storage_path es la ruta
--- del objeto dentro del bucket (por ejemplo: 2027-06-12/uuid.jpg).
+-- del objeto dentro del bucket (por ejemplo: 2027-09-04/uuid.jpg).
 create table if not exists public.event_photos (
   id uuid primary key default gen_random_uuid(),
   storage_path text not null unique
@@ -724,7 +729,7 @@ grant execute on function public.vote_for_song(uuid, text) to anon, authenticate
 -- =============================================================================
 
 insert into public.wedding_config (id, wedding_date, rsvp_deadline)
-values (1, '2027-06-12T18:00:00+02:00', '2027-05-15T23:59:59+02:00')
+values (1, '2027-09-04T18:00:00+02:00', '2027-07-31T23:59:59+02:00')
 on conflict (id) do nothing;
 
 -- =============================================================================

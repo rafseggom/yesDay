@@ -30,7 +30,6 @@ export interface SectionCopy {
 
 export interface Person {
   firstName: string
-  fullName: string
 }
 
 export interface LocationInfo {
@@ -327,9 +326,243 @@ export interface WeddingConfig {
   admin: {
     appName: string
     manifestDescription: string
-    comingSoon: {
+    confirmLabel: string
+    cancelLabel: string
+    header: {
+      badge: string
+      logoutLabel: string
+      refreshLabel: string
+      refreshingLabel: string
+    }
+    login: {
       title: string
-      message: string
+      description: string
+      emailLabel: string
+      emailPlaceholder: string
+      passwordLabel: string
+      passwordPlaceholder: string
+      showPasswordLabel: string
+      hidePasswordLabel: string
+      submitLabel: string
+      submittingLabel: string
+      backToSiteLabel: string
+      errors: {
+        invalidCredentials: string
+        notConfigured: string
+        generic: string
+      }
+    }
+    nav: {
+      label: string
+      dashboard: string
+      guests: string
+      songs: string
+      capsule: string
+      settings: string
+    }
+    states: {
+      loading: string
+      loadError: string
+      saveError: string
+    }
+    status: {
+      attending: string
+      pending: string
+      notAttending: string
+    }
+    dashboard: {
+      title: string
+      description: string
+      totalLabel: string
+      totalHint: string
+      confirmedLabel: string
+      confirmedHint: string
+      pendingLabel: string
+      pendingHint: string
+      declinedLabel: string
+      declinedHint: string
+      menusLabel: string
+      menusHint: string
+      menuUnsetLabel: string
+      allergiesLabel: string
+      allergiesHint: string
+      busLabel: string
+      busOutboundLabel: string
+      busReturnLabel: string
+      busHint: string
+      pdfTitle: string
+      pdfDescription: string
+    }
+    pdf: {
+      downloadLabel: string
+      generatingLabel: string
+      error: string
+      cateringTitle: string
+      cateringDescription: string
+      guestsTitle: string
+      guestsDescription: string
+      songsTitle: string
+      songsDescription: string
+      tablesTitle: string
+      tablesDescription: string
+      generatedOn: string
+      pageLabel: string
+      ofLabel: string
+      cateringSummaryPeople: string
+      noAllergies: string
+      noMenu: string
+      noGuests: string
+      noConfirmedGuests: string
+      tableGuestColumn: string
+      tablePhoneColumn: string
+      tableEmailColumn: string
+      tableStatusColumn: string
+      tableCompanionsColumn: string
+      tablePeopleColumn: string
+      tableBusOutboundColumn: string
+      tableBusReturnColumn: string
+      tableMenuColumn: string
+      tableAllergiesColumn: string
+      songsRankColumn: string
+      songsTitleColumn: string
+      songsArtistColumn: string
+      songsVotesColumn: string
+      songsEmpty: string
+      tablesEmpty: string
+      tableLabel: string
+      tableSeatsLabel: string
+      tableNoGuests: string
+      tableShapeRound: string
+      tableShapeRectangular: string
+      unassignedTitle: string
+      unassignedEmpty: string
+      unassignedNote: string
+      yes: string
+      no: string
+      none: string
+    }
+    guests: {
+      title: string
+      description: string
+      countLabel: string
+      searchLabel: string
+      searchPlaceholder: string
+      filterStatusLabel: string
+      filterStatusAll: string
+      filterMenuLabel: string
+      filterMenuAll: string
+      filterMenuNone: string
+      filterBusLabel: string
+      filterBusAll: string
+      filterBusOutbound: string
+      filterBusReturn: string
+      clearFiltersLabel: string
+      emptyListTitle: string
+      emptyListMessage: string
+      emptyFilterTitle: string
+      emptyFilterMessage: string
+      addLabel: string
+      newTitle: string
+      editTitle: string
+      whatsappLabel: string
+      whatsappMessage: string
+      whatsappActionLabel: string
+      editActionLabel: string
+      deleteActionLabel: string
+      pinResetActionLabel: string
+      pinSetLabel: string
+      pinMissingLabel: string
+      resetPinConfirm: string
+      deleteConfirm: string
+      createdMessage: string
+      updatedMessage: string
+      deletedMessage: string
+      pinResetMessage: string
+      actionError: string
+      busOutboundShort: string
+      busReturnShort: string
+      actionsColumn: string
+      form: {
+        nameLabel: string
+        namePlaceholder: string
+        phoneLabel: string
+        phonePlaceholder: string
+        phoneHint: string
+        emailLabel: string
+        emailPlaceholder: string
+        statusLabel: string
+        statusPending: string
+        statusAttending: string
+        statusNotAttending: string
+        companionsLabel: string
+        companionsHint: string
+        companionsNone: string
+        menuLabel: string
+        menuNone: string
+        allergiesLabel: string
+        allergiesPlaceholder: string
+        busLabel: string
+        busOutboundLabel: string
+        busReturnLabel: string
+        saveLabel: string
+        savingLabel: string
+        errors: {
+          nameRequired: string
+          phoneInvalid: string
+          emailInvalid: string
+          duplicatePhone: string
+          generic: string
+        }
+      }
+    }
+    songs: {
+      title: string
+      description: string
+      countLabel: string
+      emptyTitle: string
+      emptyMessage: string
+      votesSingular: string
+      votesPlural: string
+      deleteLabel: string
+      deleteConfirm: string
+      deleteError: string
+      deletedMessage: string
+      downloadPdfLabel: string
+    }
+    capsule: {
+      title: string
+      description: string
+      lockedTitle: string
+      lockedMessage: string
+      emptyTitle: string
+      emptyMessage: string
+      countSingular: string
+      countPlural: string
+      messagesLabel: string
+    }
+    settings: {
+      title: string
+      description: string
+      dayBTitle: string
+      dayBDescription: string
+      dayBAuto: string
+      dayBAutoHint: string
+      dayBEnabledHint: string
+      dayBDisabledHint: string
+      dayBOn: string
+      dayBOff: string
+      dayBStatusActive: string
+      dayBStatusInactive: string
+      tableFinderTitle: string
+      tableFinderDescription: string
+      galleryTitle: string
+      galleryDescription: string
+      enabledLabel: string
+      disabledLabel: string
+      savedMessage: string
+      errorMessage: string
+      weddingDateLabel: string
+      weddingDateHint: string
     }
   }
   footer: {
@@ -363,22 +596,22 @@ export const weddingConfig = {
     seo: {
       title: 'Isabel y Javi · Nuestra boda',
       description:
-        'El 12 de junio de 2027 Isabel y Javi se casan. Consulta los detalles, confirma tu asistencia, propón música y déjales un mensaje para el futuro.',
+        'El 4 de septiembre de 2027 Isabel y Javi se casan. Consulta los detalles, confirma tu asistencia, propón música y déjales un mensaje para el futuro.',
     },
   },
   couple: {
-    // Nombres reales de los novios. Los apellidos son PLACEHOLDER.
-    bride: { firstName: 'Isabel', fullName: 'Isabel García López' },
-    groom: { firstName: 'Javi', fullName: 'Javier Ruiz Navarro' },
+    // Nombres reales de los novios (de momento solo los nombres, sin apellidos).
+    bride: { firstName: 'Isabel' },
+    groom: { firstName: 'Javi' },
     monogram: 'I & J',
     hashtag: '#IsabelYJavi',
   },
   wedding: {
-    // PLACEHOLDER: sabado 12 de junio de 2027 a las 18:00 (hora peninsular).
-    dateISO: '2027-06-12T18:00:00+02:00',
+    // Sabado 4 de septiembre de 2027. La hora (18:00, hora peninsular) es PLACEHOLDER.
+    dateISO: '2027-09-04T18:00:00+02:00',
     city: 'Sevilla',
-    // PLACEHOLDER: limite de confirmacion.
-    rsvpDeadlineISO: '2027-05-15T23:59:59+02:00',
+    // PLACEHOLDER: fecha limite orientativa para confirmar.
+    rsvpDeadlineISO: '2027-07-31T23:59:59+02:00',
     dayBDaysBefore: 7,
   },
   nav: {
@@ -715,7 +948,7 @@ export const weddingConfig = {
     ibanLabel: 'IBAN',
     iban: 'ES00 0000 0000 0000 0000 0000',
     holderLabel: 'Titulares',
-    holder: 'Isabel García López y Javier Ruiz Navarro',
+    holder: 'Isabel y Javi',
     conceptLabel: 'Concepto',
     concept: 'Regalo de boda Isabel y Javi',
     copyLabel: 'Copiar IBAN',
@@ -761,7 +994,7 @@ export const weddingConfig = {
         'Escribe tu nombre o el teléfono con el que confirmaste y te diremos en qué mesa estás.',
     },
     inputLabel: 'Nombre o teléfono',
-    inputPlaceholder: 'Ej. Elena o 600 000 000',
+    inputPlaceholder: 'Ej. Lucía o 600 000 000',
     hint: 'También puedes buscar solo con una parte de tu nombre.',
     submitLabel: 'Buscar mi mesa',
     searchingLabel: 'Buscando...',
@@ -803,9 +1036,251 @@ export const weddingConfig = {
     appName: 'Panel de novios',
     manifestDescription:
       'Panel privado para organizar la boda: invitados, mesas, música y álbum.',
-    comingSoon: {
-      title: 'Panel privado',
-      message: 'El acceso para los novios estará disponible muy pronto.',
+    confirmLabel: 'Sí, continuar',
+    cancelLabel: 'Cancelar',
+    header: {
+      badge: 'Panel privado',
+      logoutLabel: 'Cerrar sesión',
+      refreshLabel: 'Actualizar datos',
+      refreshingLabel: 'Actualizando...',
+    },
+    login: {
+      title: 'Acceso privado',
+      description: 'Entra con tu correo y contraseña de administración.',
+      emailLabel: 'Correo electrónico',
+      emailPlaceholder: 'tunombre@ejemplo.com',
+      passwordLabel: 'Contraseña',
+      passwordPlaceholder: 'Tu contraseña',
+      showPasswordLabel: 'Mostrar contraseña',
+      hidePasswordLabel: 'Ocultar contraseña',
+      submitLabel: 'Entrar',
+      submittingLabel: 'Entrando...',
+      backToSiteLabel: 'Volver a la web',
+      errors: {
+        invalidCredentials: 'Correo o contraseña incorrectos.',
+        notConfigured: 'Falta configurar las variables de Supabase en este entorno.',
+        generic: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
+      },
+    },
+    nav: {
+      label: 'Secciones del panel',
+      dashboard: 'Resumen',
+      guests: 'Invitados',
+      songs: 'Canciones',
+      capsule: 'Cápsula',
+      settings: 'Modos',
+    },
+    states: {
+      loading: 'Cargando el panel...',
+      loadError: 'No se pudieron cargar los datos del panel. Inténtalo de nuevo.',
+      saveError: 'No se pudieron guardar los cambios. Inténtalo de nuevo.',
+    },
+    status: {
+      attending: 'Confirmado',
+      pending: 'Pendiente',
+      notAttending: 'No asiste',
+    },
+    dashboard: {
+      title: 'Resumen',
+      description: 'Los datos de la boda, de un vistazo.',
+      totalLabel: 'Invitados',
+      totalHint: 'registros en la lista',
+      confirmedLabel: 'Confirmados',
+      confirmedHint: 'personas en total',
+      pendingLabel: 'Pendientes',
+      pendingHint: 'sin responder',
+      declinedLabel: 'No asisten',
+      declinedHint: 'han dicho que no',
+      menusLabel: 'Menús',
+      menusHint: 'entre los confirmados',
+      menuUnsetLabel: 'Sin menú',
+      allergiesLabel: 'Alergias',
+      allergiesHint: 'confirmados con alergias',
+      busLabel: 'Autobús',
+      busOutboundLabel: 'Plazas de ida',
+      busReturnLabel: 'Plazas de vuelta',
+      busHint: 'por reserva (invitado y acompañantes)',
+      pdfTitle: 'Descargas en PDF',
+      pdfDescription: 'Documentos listos para imprimir o compartir.',
+    },
+    pdf: {
+      downloadLabel: 'Descargar PDF',
+      generatingLabel: 'Generando PDF...',
+      error: 'No se pudo generar el PDF. Inténtalo de nuevo.',
+      cateringTitle: 'Catering',
+      cateringDescription: 'Confirmados, menús y alergias destacadas.',
+      guestsTitle: 'Invitados',
+      guestsDescription: 'Estado, acompañantes, teléfonos, correo y autobuses.',
+      songsTitle: 'Canciones',
+      songsDescription: 'Lista ordenada por votos para el DJ.',
+      tablesTitle: 'Mesas',
+      tablesDescription: 'Invitados agrupados por mesa.',
+      generatedOn: 'Generado el',
+      pageLabel: 'Página',
+      ofLabel: 'de',
+      cateringSummaryPeople: 'Comensales confirmados',
+      noAllergies: 'Sin alergias',
+      noMenu: 'Sin menú',
+      noGuests: 'No hay invitados registrados.',
+      noConfirmedGuests: 'No hay invitados confirmados.',
+      tableGuestColumn: 'Invitado',
+      tablePhoneColumn: 'Teléfono',
+      tableEmailColumn: 'Correo',
+      tableStatusColumn: 'Estado',
+      tableCompanionsColumn: 'Acompañantes',
+      tablePeopleColumn: 'Personas',
+      tableBusOutboundColumn: 'Bus ida',
+      tableBusReturnColumn: 'Bus vuelta',
+      tableMenuColumn: 'Menú',
+      tableAllergiesColumn: 'Alergias / intolerancias',
+      songsRankColumn: '#',
+      songsTitleColumn: 'Canción',
+      songsArtistColumn: 'Artista(s)',
+      songsVotesColumn: 'Votos',
+      songsEmpty: 'Todavía no hay canciones propuestas.',
+      tablesEmpty: 'No hay mesas creadas todavía.',
+      tableLabel: 'Mesa',
+      tableSeatsLabel: 'plazas',
+      tableNoGuests: 'Sin invitados asignados todavía.',
+      tableShapeRound: 'Redonda',
+      tableShapeRectangular: 'Rectangular',
+      unassignedTitle: 'Sin mesa asignada',
+      unassignedEmpty: 'Todos los invitados confirmados tienen mesa.',
+      unassignedNote: 'Invitados confirmados pendientes de asignar.',
+      yes: 'Sí',
+      no: 'No',
+      none: '-',
+    },
+    guests: {
+      title: 'Invitados',
+      description: 'Añade, edita y acompaña a cada invitado.',
+      countLabel: 'Mostrando {shown} de {total} invitados.',
+      searchLabel: 'Buscar invitado',
+      searchPlaceholder: 'Nombre, teléfono o correo',
+      filterStatusLabel: 'Estado',
+      filterStatusAll: 'Todos',
+      filterMenuLabel: 'Menú',
+      filterMenuAll: 'Todos los menús',
+      filterMenuNone: 'Sin menú',
+      filterBusLabel: 'Autobús',
+      filterBusAll: 'Todos',
+      filterBusOutbound: 'Con bus de ida',
+      filterBusReturn: 'Con bus de vuelta',
+      clearFiltersLabel: 'Limpiar filtros',
+      emptyListTitle: 'Todavía no hay invitados',
+      emptyListMessage:
+        'Añade el primero con su nombre y teléfono para que pueda confirmar por la web.',
+      emptyFilterTitle: 'No hay invitados que coincidan',
+      emptyFilterMessage: 'Prueba con otros filtros o añade un invitado nuevo.',
+      addLabel: 'Añadir invitado',
+      newTitle: 'Nuevo invitado',
+      editTitle: 'Editar invitado',
+      whatsappLabel: 'Enviar recordatorio por WhatsApp',
+      whatsappMessage:
+        'Hola {nombre}, somos Isabel y Javi. Nos encantaría que nos confirmaras tu asistencia a la boda desde nuestra web. ¡Gracias!',
+      whatsappActionLabel: 'WhatsApp',
+      editActionLabel: 'Editar',
+      deleteActionLabel: 'Eliminar',
+      pinResetActionLabel: 'Restablecer PIN',
+      pinSetLabel: 'PIN activo',
+      pinMissingLabel: 'Sin PIN',
+      resetPinConfirm:
+        '¿Restablecer el PIN de {nombre}? La próxima vez que entre podrá elegir uno nuevo.',
+      deleteConfirm: '¿Eliminar a {nombre}? Esta acción no se puede deshacer.',
+      createdMessage: 'Invitado añadido.',
+      updatedMessage: 'Invitado actualizado.',
+      deletedMessage: 'Invitado eliminado.',
+      pinResetMessage: 'PIN de {nombre} restablecido.',
+      actionError: 'No se pudo completar la acción. Inténtalo de nuevo.',
+      busOutboundShort: 'Ida',
+      busReturnShort: 'Vuelta',
+      actionsColumn: 'Acciones',
+      form: {
+        nameLabel: 'Nombre y apellidos',
+        namePlaceholder: 'Nombre del invitado',
+        phoneLabel: 'Teléfono',
+        phonePlaceholder: '600 000 000',
+        phoneHint: 'Solo dígitos; si es español puedes escribirlo sin prefijo.',
+        emailLabel: 'Correo electrónico',
+        emailPlaceholder: 'invitado@ejemplo.com',
+        statusLabel: 'Estado',
+        statusPending: 'Pendiente',
+        statusAttending: 'Confirmado',
+        statusNotAttending: 'No asiste',
+        companionsLabel: 'Acompañantes',
+        companionsHint: 'Sin incluir al invitado.',
+        companionsNone: 'Sin acompañantes',
+        menuLabel: 'Menú',
+        menuNone: 'Sin menú asignado',
+        allergiesLabel: 'Alergias o intolerancias',
+        allergiesPlaceholder: 'Opcional',
+        busLabel: 'Autobús',
+        busOutboundLabel: 'Bus de ida',
+        busReturnLabel: 'Bus de vuelta',
+        saveLabel: 'Guardar invitado',
+        savingLabel: 'Guardando...',
+        errors: {
+          nameRequired: 'Escribe el nombre del invitado.',
+          phoneInvalid: 'Introduce un teléfono válido (de 9 a 15 dígitos).',
+          emailInvalid: 'El correo electrónico no es válido.',
+          duplicatePhone: 'Ya existe un invitado con ese teléfono.',
+          generic: 'No se pudo guardar el invitado. Inténtalo de nuevo.',
+        },
+      },
+    },
+    songs: {
+      title: 'Canciones',
+      description: 'Lista propuesta por los invitados, ordenada por votos.',
+      countLabel: '{shown} canciones propuestas.',
+      emptyTitle: 'Todavía no hay canciones',
+      emptyMessage: 'Cuando los invitados propongan canciones aparecerán aquí.',
+      votesSingular: 'voto',
+      votesPlural: 'votos',
+      deleteLabel: 'Quitar canción',
+      deleteConfirm: '¿Quitar "{cancion}" de la lista? También se borrarán sus votos.',
+      deleteError: 'No se pudo quitar la canción. Inténtalo de nuevo.',
+      deletedMessage: 'Canción eliminada de la lista.',
+      downloadPdfLabel: 'Descargar PDF para el DJ',
+    },
+    capsule: {
+      title: 'Cápsula del tiempo',
+      description: 'Mensajes que los invitados han dejado para el futuro.',
+      lockedTitle: 'Todavía está sellada',
+      lockedMessage:
+        'Los mensajes se desbloquearán el {fecha}, cuando la boda ya haya pasado.',
+      emptyTitle: 'Todavía no hay mensajes',
+      emptyMessage: 'Cuando los invitados escriban sus mensajes aparecerán aquí.',
+      countSingular: 'mensaje',
+      countPlural: 'mensajes',
+      messagesLabel: 'Mensajes de la cápsula',
+    },
+    settings: {
+      title: 'Modos de la web',
+      description: 'Activa o desactiva funciones de la web pública en tiempo real.',
+      dayBTitle: 'Modo Día B',
+      dayBDescription:
+        'Sustituye la cabecera por accesos rápidos al día del evento: cómo llegar, buses, mesa y álbum.',
+      dayBAuto: 'Automático',
+      dayBAutoHint: 'Se activa {dias} días antes de la boda.',
+      dayBEnabledHint: 'Se muestra siempre en la web hasta que lo desactives.',
+      dayBDisabledHint: 'Se oculta siempre, aunque llegue la fecha.',
+      dayBOn: 'Activado',
+      dayBOff: 'Desactivado',
+      dayBStatusActive: 'Ahora mismo está activo en la web.',
+      dayBStatusInactive: 'Ahora mismo está inactivo en la web.',
+      tableFinderTitle: 'Buscador de mesa',
+      tableFinderDescription:
+        'Permite a los invitados encontrar su mesa con su nombre o teléfono.',
+      galleryTitle: 'Álbum de fotos',
+      galleryDescription:
+        'Abre la subida de fotos del álbum colaborativo en la web pública.',
+      enabledLabel: 'Activado',
+      disabledLabel: 'Desactivado',
+      savedMessage: 'Modo actualizado.',
+      errorMessage: 'No se pudo actualizar el modo. Inténtalo de nuevo.',
+      weddingDateLabel: 'Fecha de la boda',
+      weddingDateHint:
+        'Se configura en weddingConfig.ts y en wedding_config; aquí solo se muestra.',
     },
   },
   footer: {

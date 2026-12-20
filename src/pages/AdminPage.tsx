@@ -1,33 +1,68 @@
-import { ArrowLeft, LockKeyhole } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import type { Session } from '@supabase/supabase-js'
+import { LoaderCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { supabase } from '@/lib/supabase'
+import { AdminLogin } from '@/components/admin/AdminLogin'
+import { AdminShell } from '@/components/admin/AdminShell'
 
-const { admin, site, common } = weddingConfig
+const { admin, common, site } = weddingConfig
 
 export function AdminPage() {
   useDocumentMeta({ title: `${admin.appName} · ${site.name}` })
 
+  const [session, setSession] = useState<Session | null>(null)
+  const [checking, setChecking] = useState(() => Boolean(supabase))
+
+  useEffect(() => {
+    if (!supabase) return
+
+    let active = true
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return
+      setSession(data.session)
+      setChecking(false)
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return
+      setSession(nextSession)
+      setChecking(false)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  function handleSignOut() {
+    if (!supabase) return
+    void supabase.auth.signOut()
+  }
+
   return (
-    <main className="flex flex-1 items-center justify-center px-5 py-16">
-      <div className="card w-full max-w-md p-8 text-center sm:p-10">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent-strong">
-          <LockKeyhole className="size-6" strokeWidth={1.6} aria-hidden />
-        </div>
-
-        <p className="eyebrow mt-6 justify-center">{site.name}</p>
-        <h1 className="mt-3 font-display text-3xl font-medium sm:text-4xl">
-          {admin.comingSoon.title}
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          {admin.comingSoon.message}
-        </p>
-
-        <Link to="/" className="btn btn-ghost mt-6">
-          <ArrowLeft className="size-4" aria-hidden />
-          {common.backToHome}
-        </Link>
-      </div>
-    </main>
+    <div className="flex min-h-dvh flex-1 flex-col bg-bg text-ink">
+      {!supabase ? (
+        <AdminLogin />
+      ) : checking ? (
+        <main className="flex flex-1 items-center justify-center px-5 py-12">
+          <p
+            role="status"
+            className="flex items-center gap-2.5 text-sm text-ink-soft"
+          >
+            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+            {common.loading}
+          </p>
+        </main>
+      ) : session ? (
+        <AdminShell session={session} onSignOut={handleSignOut} />
+      ) : (
+        <AdminLogin />
+      )}
+    </div>
   )
 }

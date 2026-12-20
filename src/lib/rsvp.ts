@@ -72,6 +72,17 @@ const MENU_FROM_DB: Record<MenuTypeDb, MenuId> = {
   gluten_free: 'glutenFree',
 }
 
+/** Traduce el menu de la web (camelCase) al valor almacenado en PostgreSQL. */
+export function menuTypeToDb(menu: MenuId): MenuTypeDb {
+  return MENU_TO_DB[menu]
+}
+
+/** Traduce el valor de guests.menu_type a MenuId; null si no es valido. */
+export function menuIdFromDb(value: string | null | undefined): MenuId | null {
+  if (!value || !(value in MENU_FROM_DB)) return null
+  return MENU_FROM_DB[value as MenuTypeDb]
+}
+
 const KNOWN_ERROR_CODES: RsvpErrorCode[] = [
   'invalid_credentials',
   'invalid_format',
@@ -96,8 +107,7 @@ interface ServerGuest {
 }
 
 function parseGuest(raw: ServerGuest): RsvpGuest {
-  const menuType =
-    raw.menuType && raw.menuType in MENU_FROM_DB ? MENU_FROM_DB[raw.menuType as MenuTypeDb] : null
+  const menuType = menuIdFromDb(raw.menuType)
 
   return {
     id: raw.id,
@@ -190,7 +200,7 @@ export async function rsvpUpdate(token: string, input: RsvpUpdateInput): Promise
         email: input.email.trim() || null,
         attending: input.attending,
         companions: input.companions,
-        menuType: input.menuType ? MENU_TO_DB[input.menuType] : null,
+        menuType: input.menuType ? menuTypeToDb(input.menuType) : null,
         allergies: input.allergies.trim() || null,
         busOutbound: input.busOutbound,
         busReturn: input.busReturn,

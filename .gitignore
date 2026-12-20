@@ -16,6 +16,8 @@ coverage
 
 # Supabase y Cloudflare
 .supabase
+supabase/.temp
+supabase/.branches
 .wrangler
 
 # Logs

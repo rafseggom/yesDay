@@ -58,8 +58,15 @@ export default defineConfig({
         // Las peticiones a Supabase siempre van a la red: nunca se sirven
         // datos de invitados desde la cache.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
-        // El chunk de supabase-js se descarga bajo demanda al enviar la capsula.
-        globIgnores: ['**/supabase-*.js'],
+        // Fuera del precache los chunks pesados que solo usa el panel (/admin)
+        // o que se cargan bajo demanda (PDFs y supabase-js).
+        globIgnores: [
+          '**/supabase-*.js',
+          '**/jspdf*.js',
+          '**/html2canvas-*.js',
+          '**/purify*.js',
+          '**/index.es-*.js',
+        ],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },
@@ -71,6 +78,28 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Separa las librerias grandes para mejorar el cache entre despliegues
+        // y mantener el chunk principal de la web publica por debajo de 500 kB.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'motion-vendor',
+              test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/,
+              priority: 15,
+            },
+          ],
+        },
+      },
     },
   },
 })

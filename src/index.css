@@ -189,4 +189,13 @@
   .link {
     @apply text-accent-strong underline decoration-accent/30 underline-offset-4 transition-colors hover:decoration-accent;
   }
+
+  /* Oculta la barra de scroll en filas de pestanas desplazables. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
