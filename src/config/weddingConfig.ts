@@ -299,6 +299,9 @@ export interface WeddingConfig {
     foundLabel: string
     tableLabel: string
     companionsNote: string
+    multipleHint: string
+    shapeRound: string
+    shapeRectangular: string
     notFoundTitle: string
     notFoundMessage: string
     errorMessage: string
@@ -318,6 +321,11 @@ export interface WeddingConfig {
     disabledMessage: string
     loadMoreLabel: string
     photoAlt: string
+    photosLabel: string
+    uploadingProgressLabel: string
+    tooManyFilesLabel: string
+    viewPhotoLabel: string
+    closePhotoLabel: string
     maxFilesPerUpload: number
     maxSizeMB: number
     acceptedTypes: string
@@ -363,6 +371,7 @@ export interface WeddingConfig {
       label: string
       dashboard: string
       guests: string
+      tables: string
       songs: string
       capsule: string
       settings: string
@@ -571,6 +580,89 @@ export interface WeddingConfig {
       weddingDateLabel: string
       weddingDateHint: string
     }
+    tableManager: {
+      title: string
+      description: string
+      confirmedOnlyNote: string
+      addTableLabel: string
+      newTableTitle: string
+      editTableTitle: string
+      unassignedTitle: string
+      unassignedHint: string
+      unassignedEmpty: string
+      noConfirmedGuests: string
+      tablesEmptyTitle: string
+      tablesEmptyMessage: string
+      tableEmpty: string
+      seatsLabel: string
+      overCapacityLabel: string
+      shapeRound: string
+      shapeRectangular: string
+      shapeLabel: string
+      editActionLabel: string
+      deleteActionLabel: string
+      deleteConfirm: string
+      createdMessage: string
+      updatedMessage: string
+      deletedMessage: string
+      assignedMessage: string
+      unassignedMessage: string
+      selectedBanner: string
+      cancelSelectionLabel: string
+      unassignLabel: string
+      assignHereLabel: string
+      actionError: string
+      dragHint: string
+      listLabel: string
+      form: {
+        nameLabel: string
+        namePlaceholder: string
+        capacityLabel: string
+        capacityHint: string
+        saveLabel: string
+        savingLabel: string
+        errors: {
+          nameRequired: string
+          capacityInvalid: string
+          duplicateName: string
+          generic: string
+        }
+      }
+    }
+    spotify: {
+      title: string
+      description: string
+      notConnectedLabel: string
+      connectedLabel: string
+      connectLabel: string
+      connectingLabel: string
+      disconnectLabel: string
+      disconnectConfirm: string
+      disconnectedMessage: string
+      createPlaylistLabel: string
+      creatingPlaylistLabel: string
+      createPlaylistSuccess: string
+      syncLabel: string
+      syncingLabel: string
+      syncSuccess: string
+      openPlaylistLabel: string
+      playlistHint: string
+      playlistName: string
+      playlistDescription: string
+      callbackSuccessMessage: string
+      errors: {
+        callbackState: string
+        callbackMissing: string
+        notConfigured: string
+        unauthorized: string
+        notConnected: string
+        noPlaylist: string
+        forbidden: string
+        rateLimited: string
+        syncFailed: string
+        generic: string
+      }
+    }
   }
   footer: {
     thanks: string
@@ -656,7 +748,7 @@ export const weddingConfig = {
       eyebrow: 'Dónde y cuándo',
       title: 'El gran día',
       description:
-        'Estos son los dos lugares que nos verán celebrar. Guarda la ubicación y añade el evento a tu calendario.',
+        'Estos son los dos lugares de celebración. Guarda la ubicación y añade el evento a tu calendario.',
     },
     // PLACEHOLDER: ubicaciones de ejemplo.
     ceremony: {
@@ -1003,12 +1095,15 @@ export const weddingConfig = {
     },
     inputLabel: 'Nombre o teléfono',
     inputPlaceholder: 'Ej. Lucía o 600 000 000',
-    hint: 'También puedes buscar solo con una parte de tu nombre.',
+    hint: 'Escribe al menos 3 letras de tu nombre o 6 dígitos del teléfono.',
     submitLabel: 'Buscar mi mesa',
     searchingLabel: 'Buscando...',
     foundLabel: 'Te hemos encontrado',
     tableLabel: 'Tu mesa es',
     companionsNote: 'Si vienes con acompañantes, compartiréis mesa.',
+    multipleHint: 'Hay varias coincidencias. Busca tu nombre completo o elige la tuya.',
+    shapeRound: 'Mesa redonda',
+    shapeRectangular: 'Mesa rectangular',
     notFoundTitle: 'No encontramos tu mesa',
     notFoundMessage:
       'Revisa que el nombre o el teléfono coincidan con los de tu confirmación o pregunta al equipo de la boda.',
@@ -1035,6 +1130,11 @@ export const weddingConfig = {
     disabledMessage: 'El álbum de fotos se abrirá el día de la boda.',
     loadMoreLabel: 'Ver más fotos',
     photoAlt: 'Foto del álbum colaborativo de la boda',
+    photosLabel: 'Fotos del álbum colaborativo',
+    uploadingProgressLabel: 'Optimizando y subiendo fotos... {done} de {total}',
+    tooManyFilesLabel: 'Puedes subir hasta {max} fotos a la vez.',
+    viewPhotoLabel: 'Ampliar foto',
+    closePhotoLabel: 'Cerrar foto',
     maxFilesPerUpload: 10,
     maxSizeMB: 20,
     acceptedTypes: 'image/*',
@@ -1087,6 +1187,7 @@ export const weddingConfig = {
       label: 'Secciones del panel',
       dashboard: 'Resumen',
       guests: 'Invitados',
+      tables: 'Mesas',
       songs: 'Canciones',
       capsule: 'Cápsula',
       settings: 'Modos',
@@ -1302,6 +1403,98 @@ export const weddingConfig = {
       weddingDateLabel: 'Fecha de la boda',
       weddingDateHint:
         'Se configura en weddingConfig.ts y en wedding_config; aquí solo se muestra.',
+    },
+    tableManager: {
+      title: 'Mesas y asientos',
+      description:
+        'Organiza a los invitados confirmados: crea las mesas y arrastra o toca para sentarlos.',
+      confirmedOnlyNote: 'Solo se muestran los invitados que ya han confirmado su asistencia.',
+      addTableLabel: 'Añadir mesa',
+      newTableTitle: 'Nueva mesa',
+      editTableTitle: 'Editar mesa',
+      unassignedTitle: 'Sin asignar',
+      unassignedHint:
+        'Arrastra un invitado a una mesa o tócalo y luego toca la mesa donde quieras sentarlo.',
+      unassignedEmpty: 'Todos los invitados confirmados tienen mesa.',
+      noConfirmedGuests:
+        'Todavía no hay invitados confirmados. Cuando confirmen aparecerán aquí para asignarlos.',
+      tablesEmptyTitle: 'Todavía no hay mesas',
+      tablesEmptyMessage: 'Crea la primera mesa para empezar a colocar a tus invitados.',
+      tableEmpty: 'Arrastra invitados aquí o toca esta mesa después de seleccionar a alguien.',
+      seatsLabel: '{used} / {capacity} plazas',
+      overCapacityLabel: 'Esta mesa supera su capacidad.',
+      shapeRound: 'Redonda',
+      shapeRectangular: 'Rectangular',
+      shapeLabel: 'Forma',
+      editActionLabel: 'Editar mesa',
+      deleteActionLabel: 'Eliminar mesa',
+      deleteConfirm:
+        '¿Eliminar «{mesa}»? Los invitados que estén sentados en ella quedarán sin asignar.',
+      createdMessage: 'Mesa añadida.',
+      updatedMessage: 'Mesa actualizada.',
+      deletedMessage: 'Mesa eliminada.',
+      assignedMessage: '{nombre} se ha sentado en {mesa}.',
+      unassignedMessage: '{nombre} se ha quedado sin mesa.',
+      selectedBanner: 'Asignando a {nombre}. Toca una mesa para sentarlo.',
+      cancelSelectionLabel: 'Cancelar',
+      unassignLabel: 'Quitar de la mesa',
+      assignHereLabel: 'Sentar aquí',
+      actionError: 'No se pudo mover al invitado. Inténtalo de nuevo.',
+      dragHint: 'Con ratón puedes arrastrar; en el móvil mantén pulsado o toca y luego elige mesa.',
+      listLabel: 'Invitados sin mesa asignada',
+      form: {
+        nameLabel: 'Nombre de la mesa',
+        namePlaceholder: 'Por ejemplo, Mesa 1 o Mesa de los primos',
+        capacityLabel: 'Capacidad máxima',
+        capacityHint: 'Número de plazas entre 1 y 40.',
+        saveLabel: 'Guardar mesa',
+        savingLabel: 'Guardando...',
+        errors: {
+          nameRequired: 'Escribe un nombre para la mesa.',
+          capacityInvalid: 'La capacidad debe ser un número entre 1 y 40.',
+          duplicateName: 'Ya existe una mesa con ese nombre.',
+          generic: 'No se pudo guardar la mesa. Inténtalo de nuevo.',
+        },
+      },
+    },
+    spotify: {
+      title: 'Playlist de Spotify',
+      description:
+        'Conecta tu cuenta para crear una playlist con las canciones más votadas o actualizarla cuando quieras.',
+      notConnectedLabel: 'Sin conectar',
+      connectedLabel: 'Conectado',
+      connectLabel: 'Conectar con Spotify',
+      connectingLabel: 'Conectando...',
+      disconnectLabel: 'Desconectar',
+      disconnectConfirm:
+        '¿Desconectar tu cuenta de Spotify? La playlist que ya hayas creado se conservará en tu cuenta.',
+      disconnectedMessage: 'Cuenta de Spotify desconectada.',
+      createPlaylistLabel: 'Crear playlist nueva',
+      creatingPlaylistLabel: 'Creando playlist...',
+      createPlaylistSuccess: 'Playlist creada con {count} canciones.',
+      syncLabel: 'Sincronizar canciones',
+      syncingLabel: 'Sincronizando...',
+      syncSuccess: 'Playlist actualizada con {count} canciones.',
+      openPlaylistLabel: 'Abrir playlist en Spotify',
+      playlistHint:
+        'Al crear o sincronizar, la playlist se actualiza con las canciones propuestas ordenadas por votos.',
+      playlistName: 'Boda de Isabel y Javi',
+      playlistDescription: 'Canciones propuestas por nuestros invitados.',
+      callbackSuccessMessage: 'Spotify conectado correctamente.',
+      errors: {
+        callbackState: 'No se pudo verificar la conexión con Spotify. Vuelve a intentarlo.',
+        callbackMissing: 'La conexión con Spotify ha caducado. Pulsa «Conectar con Spotify» de nuevo.',
+        notConfigured:
+          'No se pudo contactar con la función de Spotify. Comprueba que spotify-playlist está desplegada y que sus secretos están configurados.',
+        unauthorized: 'Tu sesión ha caducado. Vuelve a iniciar sesión en el panel.',
+        notConnected: 'Conecta primero tu cuenta de Spotify.',
+        noPlaylist: 'Crea primero una playlist nueva.',
+        forbidden:
+          'Spotify ha rechazado la acción. Comprueba que tu cuenta está en la lista de usuarios autorizados de la app y que tienes Spotify Premium.',
+        rateLimited: 'Spotify ha limitado las peticiones. Espera unos minutos e inténtalo de nuevo.',
+        syncFailed: 'No se pudo actualizar la playlist. Inténtalo de nuevo.',
+        generic: 'No se pudo completar la conexión con Spotify. Inténtalo de nuevo.',
+      },
     },
   },
   footer: {

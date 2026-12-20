@@ -2,7 +2,7 @@
 
 Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reutilizarse cambiando únicamente la configuración. Incluye web pública para los invitados y un panel privado instalable como PWA para los novios.
 
-> **Estado:** Fases 1 a 5 completadas (base del frontend, sistema de diseño, PWA, esquema SQL con RLS, workflows de automatización, web pública completa, Edge Functions de RSVP/Spotify/recordatorio, integración de RSVP y Música y panel `/admin` con Auth, dashboard, invitados, PDFs, modos y cápsula). Solo queda la Fase 6 (mesas, buscador público, álbum y OAuth de Spotify).
+> **Estado:** Fases 1 a 6 completadas: la web de boda está terminada (web pública, RSVP con teléfono + PIN, música y votos, cápsula del tiempo, Modo Día B, buscador de mesa, álbum colaborativo, panel `/admin` con invitados, mesas, PDFs, modos, cápsula y Spotify, Edge Functions y automatizaciones).
 
 ---
 
@@ -20,7 +20,7 @@ Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reu
 | Tipografías | Cormorant Garamond y Jost, autoalojadas con `@fontsource` |
 | Despliegue | Cloudflare Workers con assets estáticos (`wrangler.jsonc` con fallback SPA) |
 
-Dependencias que se incorporan en la Fase 6: `@dnd-kit/core` y `browser-image-compression` (`jspdf` y `jspdf-autotable` ya se usan en el panel).
+Librerías destacadas del panel y la Fase 6: `jspdf` + `jspdf-autotable` (PDFs), `@dnd-kit/core` (drag & drop de invitados en las mesas) y `browser-image-compression` (compresión de fotos en el móvil).
 
 ---
 
@@ -108,15 +108,15 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 │  └─ images/                    # Imágenes públicas (placeholder del hero)
 ├─ src/
 │  ├─ components/
-│  │  ├─ admin/                  # Login, AdminShell, Dashboard, Invitados, Canciones, Cápsula, Modos, PDFs
-│  │  ├─ layout/                 # RootLayout, SiteHeader (menú móvil), SiteFooter
+│  │  ├─ admin/                  # Login, AdminShell, Dashboard, Invitados, Mesas, Canciones/Spotify, Cápsula, Modos, PDFs
+│  │  ├─ layout/                 # RootLayout, SiteHeader, DayBHeader (Modo Día B), SiteFooter
 │  │  ├─ music/                  # SongSearch, SongList y SongArt
 │  │  ├─ rsvp/                   # RsvpAuthCard y RsvpForm
-│  │  ├─ sections/               # Hero, Dónde y cuándo, Itinerario, RSVP, Música, Cápsula, FAQs
+│  │  ├─ sections/               # Hero, Dónde y cuándo, Itinerario, RSVP, Música, Cápsula, Buscador de mesa, Álbum, FAQs
 │  │  └─ ui/                     # Reveal (framer-motion) y SectionHeading
 │  ├─ config/weddingConfig.ts    # Toda la configuración de la boda (pública y del panel)
-│  ├─ hooks/                     # useCountdown, useDocumentMeta y useIsVisible
-│  ├─ lib/                       # dates, ics, clipboard, supabase, env, rsvp, spotify, music, sections, admin*, format, whatsapp, database.types
+│  ├─ hooks/                     # useCountdown, useDocumentMeta, useIsVisible y usePublicModes
+│  ├─ lib/                       # dates, ics, clipboard, supabase, env, rsvp, spotify, music, gallery, spotifyPkce, spotifyAdmin, admin*, format, whatsapp, sections, database.types
 │  ├─ pages/                     # HomePage, AdminPage (lazy), NotFoundPage
 │  ├─ App.tsx                    # Router + MotionConfig/LazyMotion
 │  ├─ index.css                  # Tailwind + tokens de diseño + componentes
@@ -127,6 +127,7 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 │  │  ├─ _shared/                # rsvp.ts (PIN/tokens) y http.ts (CORS/respuestas)
 │  │  ├─ rsvp-auth/              # Login con teléfono + PIN, leer y guardar RSVP
 │  │  ├─ spotify-search/         # Proxy de búsqueda (Client Credentials)
+│  │  ├─ spotify-playlist/       # OAuth PKCE, crear y sincronizar la playlist del panel
 │  │  └─ reminder-email/         # Recordatorio por email con Resend (cron)
 │  └─ tests/
 │     ├─ schema.test.mjs         # Pruebas de esquema y RLS (PGlite)
@@ -158,7 +159,7 @@ El alias `@/` apunta a `src/`.
 Consulta [`.env.example`](.env.example). Resumen:
 
 - **Frontend (`VITE_*`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Son públicas y se incluyen en el bundle; nunca uses la clave `service_role` ni la secret key en el cliente. `VITE_SUPABASE_ANON_KEY` acepta tanto la clave legacy `anon` como la nueva *publishable* (`sb_publishable_...`). Las llamadas propias a Edge Functions envían la clave solo en la cabecera `apikey` (las claves nuevas no son JWT y fallarían en `Authorization`).
-- **Edge Functions**: `RSVP_SESSION_SECRET`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`, `CRON_SECRET` y, opcionalmente, `SITE_URL`, `RSVP_SESSION_TTL_SECONDS`, `ADMIN_EMAIL` y `SPOTIFY_REDIRECT_URI` (este último se usará en la Fase 6). Se configuran como secretos en Supabase, nunca en el frontend. `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta Supabase automáticamente en las funciones.
+- **Edge Functions**: `RSVP_SESSION_SECRET`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`, `CRON_SECRET` y, opcionalmente, `SITE_URL`, `RSVP_SESSION_TTL_SECONDS` y `ADMIN_EMAIL`. Se configuran como secretos en Supabase, nunca en el frontend. `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta Supabase automáticamente en las funciones.
 - **GitHub Actions**: secretos del repositorio para los workflows de keep-alive y recordatorio.
 
 `.env` está ignorado por git; solo se versiona `.env.example` con valores vacíos o de ejemplo.
@@ -299,13 +300,14 @@ Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando
 
 ## Edge Functions e integración (Fase 4)
 
-Tres funciones Deno en `supabase/functions/`. Se despliegan **sin verificación JWT de Supabase** (`--no-verify-jwt`) porque cada una valida su propia credencial:
+Cuatro funciones Deno en `supabase/functions/`. `rsvp-auth`, `spotify-search` y `reminder-email` se despliegan **sin verificación JWT de Supabase** (`--no-verify-jwt`) porque cada una valida su propia credencial. `spotify-playlist` se despliega **con la verificación JWT activada** y además valida el usuario contra Supabase Auth en cada petición:
 
 | Función | Credencial | Responsabilidad |
 | --- | --- | --- |
 | `rsvp-auth` | Teléfono + PIN en `login`; token HMAC en cabecera `x-rsvp-token` para `get`/`update` | Autentica al invitado, guarda el hash del PIN, limita intentos y lee/edita solo su registro con `service_role`. |
 | `spotify-search` | Pública (solo lectura) | Proxy `GET ?q=` con Client Credentials; el secreto de Spotify nunca sale del servidor. |
 | `reminder-email` | Cabecera `x-cron-secret` | Envía con Resend el recordatorio de los 7 días previos a los confirmados con email; idempotente con `reminder_sent_at`. |
+| `spotify-playlist` | `Authorization: Bearer <JWT del administrador>` + `apikey` | OAuth Authorization Code + PKCE, crea la playlist y la sincroniza con las canciones más votadas. Ver [Fase 6](#mesas-modo-día-b-álbum-y-spotify-fase-6). |
 
 ### Desplegar y configurar secretos
 
@@ -322,21 +324,25 @@ npx supabase secrets set \
   CRON_SECRET="<aleatorio-de-32-o-mas-caracteres>" \
   SPOTIFY_CLIENT_ID="<client-id>" \
   SPOTIFY_CLIENT_SECRET="<client-secret>" \
+  SPOTIFY_REDIRECT_URI="https://tu-web.example.com/admin" \
   RESEND_API_KEY="re_<api-key>" \
   REMINDER_FROM_EMAIL="Brindis <boda@tu-dominio.example>" \
   SITE_URL="https://tu-web.example.com"
 
 # Opcionales: RSVP_SESSION_TTL_SECONDS (300 a 604800, por defecto 86400) y ADMIN_EMAIL.
 
-# Desplegar (SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY se inyectan solos)
+# Desplegar SIN verificacion JWT (validan su propia credencial)
 npx supabase functions deploy rsvp-auth --no-verify-jwt
 npx supabase functions deploy spotify-search --no-verify-jwt
 npx supabase functions deploy reminder-email --no-verify-jwt
+
+# Desplegar CON verificacion JWT (la funcion ademas valida el usuario con auth.getUser)
+npx supabase functions deploy spotify-playlist
 ```
 
 - El `CRON_SECRET` debe coincidir con el secreto de GitHub Actions que usa `reminder-email.yml`.
 - Si despliegas desde PowerShell, evita `$(...)`: genera los secretos antes y pega el valor literal.
-- `SPOTIFY_REDIRECT_URI` y el callback de Spotify **no hacen falta en esta fase**: pertenecen al OAuth PKCE del panel (Fase 6).
+- `SPOTIFY_REDIRECT_URI` debe coincidir **exactamente** con la Redirect URI registrada en el Spotify Developer Dashboard (por ejemplo `https://tu-web.example.com/admin`, sin barra final ni parametros). Si cambias de dominio, actualiza ambos sitios.
 
 ### `rsvp-auth`
 
@@ -387,6 +393,42 @@ npm test                 # esquema/RLS + lógica de funciones
 
 ---
 
+## Mesas, Modo Día B, álbum y Spotify (Fase 6)
+
+### Web pública: Modo Día B, buscador de mesa y álbum
+
+- **Modo Día B** (`usePublicModes` + `DayBHeader`): la web lee las columnas públicas de `wedding_config` con un `fetch` ligero (sin cargar `supabase-js`) y sin caché. Se activa solo cuando `day_b_override = 'auto'` y faltan 7 días o menos para `wedding_date`, o cuando el panel lo fuerza (`on`/`off`). Mientras está activo sustituye la cabecera normal por una cabecera oliva con el aviso del evento y los accesos rápidos: **Cómo llegar** (Google Maps de la celebración, nueva pestaña), **Horarios de bus** (`#info-util`), **Buscador de mesa** y **Álbum de fotos**. Los dos últimos solo aparecen cuando su modo está activo; si la red falla se usan los valores por defecto de `weddingConfig.ts`.
+- **Buscador de mesa** (`TableFinderSection`): solo se monta si `table_finder_enabled` está activo. Llama por RPC a `find_guest_table` (invitados confirmados con mesa, máximo 5 coincidencias). Muestra estados de búsqueda, resultado único destacado (invitado, mesa y forma), varias coincidencias con aviso, «no encontrado» y error.
+- **Álbum colaborativo** (`GallerySection`): solo se monta si `gallery_enabled` está activo. Carga las fotos al acercarse la sección (12 por página, botón «Ver más fotos») desde `event_photos` y las sirve desde el bucket público `event-photos`, con lightbox accesible (cierre con `Escape`, clic fuera o botón; bloqueo de scroll).
+  - **Subida**: dos botones, «Hacer una foto» (`accept="image/*"`, `capture="environment"`) y «Subir fotos» (selección múltiple). Se validan máximo 10 fotos por tanda y 20 MB de entrada; `browser-image-compression` (importado de forma dinámica) redimensiona a 1920 px y comprime a ~1,5 MB en un Web Worker. Las fotos de cámara (JPEG/HEIC) se convierten a JPEG y PNG/WebP conservan su formato.
+  - Cada foto se sube a `event-photos/<AAAA-MM-DD>/<uuid>.<ext>` y se registra en `event_photos` con dimensiones, MIME y tamaño. Si falla el registro, se intenta borrar el objeto huérfano. La UI muestra progreso (foto X de Y), éxito, éxito parcial o error, y refresca la galería.
+
+### Panel: gestor de mesas (`Mesas`)
+
+- Nueva pestaña **Mesas** en `/admin`. Solo muestra invitados **confirmados**: bandeja «Sin asignar» y tarjetas de mesa con forma, barra de ocupación (`ocupadas / capacidad plazas`, donde cada invitado ocupa `1 + acompañantes`), aviso visual si se supera la capacidad y fichas de invitados con sus acompañantes (`+N`).
+- **Drag & drop con `@dnd-kit/core`**: `MouseSensor` con 6 px de umbral para ratón y `TouchSensor` con 220 ms de pulsación para táctil (permite hacer scroll). Zonas de soltado: cada tarjeta de mesa y la bandeja (soltar en la bandeja quita la mesa). `pointerWithin` decide el destino y cada movimiento persiste `guests.table_id`.
+- **Alternativa táctil y accesible**: tocar una ficha la selecciona (se muestra un aviso «Asignando a …»), aparecen los botones «Sentar aquí» en cada mesa y tocar una mesa la asigna; el botón «Cancelar» o volver a tocar la ficha cancela. Cada ficha sentada tiene una X para quitarla de la mesa. Funciona también con teclado (Enter/Espacio sobre las fichas y botones).
+- **CRUD de mesas**: crear (nombre único de 1 a 60 caracteres, forma redonda/rectangular y capacidad de 1 a 40), editar y eliminar con confirmación. Al eliminar una mesa, la FK `on delete set null` deja a sus invitados sin asignar. Errores específicos para nombre duplicado (`23505`), validaciones y fallos de red.
+- El PDF de Mesas del Resumen ya refleja estas asignaciones.
+
+### Panel: Spotify (`Canciones` → `Playlist de Spotify`)
+
+- **Conectar con Spotify** inicia Authorization Code + PKCE desde el navegador: genera `code_verifier` (64 caracteres), `state` (128 bits) y `code_challenge = BASE64URL(SHA-256(verifier))`; guarda verifier y state en `sessionStorage` (10 minutos) y pide a `spotify-playlist` la URL de autorización. Spotify devuelve el usuario a `SPOTIFY_REDIRECT_URI` (debe ser la URL de `/admin`).
+- Al volver, el panel detecta `?code=…&state=…`, abre la pestaña **Canciones**, valida el `state` almacenado, limpia la URL y llama a la acción `exchange` con el código y el verifier. La Edge Function canjea el código en Spotify (con `SPOTIFY_CLIENT_SECRET`) y guarda `refresh_token`, `access_token` y caducidad en `spotify_auth` (tabla sin políticas RLS: solo `service_role`).
+- **Crear playlist nueva**: `POST /v1/me/playlists` (privada, con el nombre y la descripción de `admin.spotify`) y después sustituye su contenido por las canciones propuestas ordenadas por votos.
+- **Sincronizar canciones**: vuelve a sustituir el contenido de la playlist guardada (`PUT /v1/playlists/{id}/items` para el primer lote y `POST /v1/playlists/{id}/items` para los siguientes, en bloques de 100 URIs `spotify:track:…`, máximo 500 canciones). Se usa la API vigente de Spotify (febrero 2026), que renombró `/tracks` a `/items` y `POST /users/{id}/playlists` a `POST /me/playlists`.
+- **Desconectar** borra `spotify_auth` (la playlist ya creada permanece en la cuenta de Spotify). Errores con mensaje propio: sesión caducada, cuenta no conectada, sin playlist, `403` de Spotify (cuenta fuera de la lista de usuarios autorizados o sin Premium), límite de peticiones, etc.
+- La Edge Function valida en cada petición el JWT del administrador con `admin.auth.getUser(token)` además de la verificación JWT de la plataforma, así que aunque se despliegue por error con `--no-verify-jwt` sigue estando protegida.
+
+**Configuración en Spotify Developer Dashboard:**
+
+1. Crea una app en el [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) y copia su Client ID y Client Secret en los secretos de Supabase.
+2. En *Redirect URIs* añade exactamente la misma URL que `SPOTIFY_REDIRECT_URI`, por ejemplo `https://tu-web.example.com/admin`.
+3. En *User Management* añade el correo de la cuenta de Spotify de la administradora. En modo desarrollo Spotify exige que el dueño de la app tenga Premium y que cada persona que inicie sesión esté en esa lista (máximo 5 usuarios).
+4. Despliega `spotify-playlist` sin `--no-verify-jwt` (ver [Desplegar y configurar secretos](#desplegar-y-configurar-secretos)).
+
+---
+
 ## Despliegue en Cloudflare (Workers con assets estáticos)
 
 | Ajuste | Valor |
@@ -422,7 +464,7 @@ Si el proyecto de Cloudflare se creó con otro nombre de Worker, cambia `name` e
 - [x] **Fase 3.** Web pública: Hero con cuenta atrás, Dónde y cuándo + `.ics`, Itinerario, FAQs y Cápsula del tiempo (RSVP y Música quedan como secciones provisionales hasta la Fase 4).
 - [x] **Fase 4.** Edge Functions (`rsvp-auth`, `spotify-search` y `reminder-email`) e integración de RSVP (teléfono + PIN) y del buscador/votaciones de música.
 - [x] **Fase 5.** Panel `/admin`: Supabase Auth, dashboard con contadores, gestión de invitados con WhatsApp, exportación de los 4 PDFs, controles de modo y cápsula del tiempo bloqueada hasta la boda.
-- [ ] **Fase 6.** Gestor de mesas con `@dnd-kit/core`, buscador de mesa público, álbum colaborativo y OAuth PKCE de Spotify.
+- [x] **Fase 6.** Gestor de mesas con `@dnd-kit/core`, Modo Día B en la web pública, buscador de mesa público, álbum colaborativo y OAuth PKCE de Spotify para crear y sincronizar la playlist.
 
 ---
 

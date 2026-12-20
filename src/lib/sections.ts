@@ -8,6 +8,8 @@ export const SECTION_IDS = {
   rsvp: 'confirmar',
   music: 'musica',
   timeCapsule: 'capsula-del-tiempo',
+  tableFinder: 'buscador-de-mesa',
+  gallery: 'album-de-fotos',
   faqs: 'info-util',
 } as const
 

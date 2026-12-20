@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import {
+  Armchair,
   LayoutDashboard,
   LoaderCircle,
   LockKeyhole,
@@ -21,20 +22,23 @@ import type {
   WeddingConfigRowDb,
 } from '@/lib/database.types'
 import { supabase } from '@/lib/supabase'
+import { isSpotifyCallbackUrl } from '@/lib/spotifyAdmin'
 import { CapsuleTab } from '@/components/admin/CapsuleTab'
 import type { CapsuleState } from '@/components/admin/CapsuleTab'
 import { DashboardTab } from '@/components/admin/DashboardTab'
 import { GuestsTab } from '@/components/admin/GuestsTab'
 import { SettingsTab } from '@/components/admin/SettingsTab'
 import { SongsTab } from '@/components/admin/SongsTab'
+import { TablesTab } from '@/components/admin/TablesTab'
 
 const { admin, couple, site, common } = weddingConfig
 
-type AdminTab = 'dashboard' | 'guests' | 'songs' | 'capsule' | 'settings'
+type AdminTab = 'dashboard' | 'guests' | 'tables' | 'songs' | 'capsule' | 'settings'
 
 const TABS: Array<{ id: AdminTab; label: string; icon: LucideIcon }> = [
   { id: 'dashboard', label: admin.nav.dashboard, icon: LayoutDashboard },
   { id: 'guests', label: admin.nav.guests, icon: Users },
+  { id: 'tables', label: admin.nav.tables, icon: Armchair },
   { id: 'songs', label: admin.nav.songs, icon: Music },
   { id: 'capsule', label: admin.nav.capsule, icon: LockKeyhole },
   { id: 'settings', label: admin.nav.settings, icon: SlidersHorizontal },
@@ -50,7 +54,9 @@ interface AdminShellProps {
 }
 
 export function AdminShell({ session, onSignOut }: AdminShellProps) {
-  const [tab, setTab] = useState<AdminTab>('dashboard')
+  // Si venimos del callback de Spotify (?code=...&state=...), se abre directamente
+  // la pestana Canciones, que canjea el codigo y muestra el estado de la conexion.
+  const [tab, setTab] = useState<AdminTab>(() => (isSpotifyCallbackUrl() ? 'songs' : 'dashboard'))
   const [guests, setGuests] = useState<GuestRowDb[]>([])
   const [tables, setTables] = useState<TableRowDb[]>([])
   const [songs, setSongs] = useState<SongSuggestionRowDb[]>([])
@@ -293,6 +299,8 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
               <DashboardTab guests={guests} songs={songs} tables={tables} />
             ) : tab === 'guests' ? (
               <GuestsTab guests={guests} onRefresh={loadCore} />
+            ) : tab === 'tables' ? (
+              <TablesTab guests={guests} tables={tables} onRefresh={loadCore} />
             ) : tab === 'songs' ? (
               <SongsTab songs={songs} onRefresh={loadCore} />
             ) : tab === 'capsule' ? (

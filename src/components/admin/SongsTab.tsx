@@ -8,6 +8,7 @@ import { formatTemplate } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { SongArt } from '@/components/music/SongArt'
 import { ConfirmBar } from '@/components/admin/ConfirmBar'
+import { SpotifySyncCard } from '@/components/admin/SpotifySyncCard'
 
 const { admin } = weddingConfig
 const copy = admin.songs
@@ -85,6 +86,8 @@ export function SongsTab({ songs, onRefresh }: SongsTabProps) {
           {copy.downloadPdfLabel}
         </button>
       </div>
+
+      <SpotifySyncCard />
 
       {pdfError ? (
         <p
