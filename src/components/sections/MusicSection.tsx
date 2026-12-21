@@ -194,12 +194,15 @@ export function MusicSection() {
           </div>
         ) : null}
 
-        <div className="mx-auto mt-9 grid max-w-4xl gap-5 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-          <Reveal>
+        {/* Columnas con minmax(0, ...) y min-w-0: las canciones con titulos o
+            artistas largos deben truncarse dentro de la tarjeta y no ensanchar
+            la pista del grid (eso hacia que la pagina desbordara en movil). */}
+        <div className="mx-auto mt-9 grid max-w-4xl grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+          <Reveal className="min-w-0">
             <SongSearch existingTrackIds={existingTrackIds} onAdd={handleAdd} />
           </Reveal>
 
-          <Reveal delay={0.08}>
+          <Reveal delay={0.08} className="min-w-0">
             <SongList
               songs={songs}
               loadError={loadError}
