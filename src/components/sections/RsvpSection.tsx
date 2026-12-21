@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
 import type { PublicBusesStatus } from '@/hooks/usePublicBuses'
 import type { PublicBus } from '@/lib/buses'
-import type { MenuRowDb } from '@/lib/database.types'
 import { formatLongDate, getRsvpDeadline } from '@/lib/dates'
 import { fetchMenus } from '@/lib/menus'
+import type { MenuWithDishes } from '@/lib/menus'
 import {
   RsvpApiError,
   clearRsvpSession,
@@ -36,7 +36,7 @@ export function RsvpSection({ buses, busesStatus, onReloadBuses }: RsvpSectionPr
   const [session, setSession] = useState<RsvpSession | null>(null)
   const [guest, setGuest] = useState<RsvpGuest | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [menus, setMenus] = useState<MenuRowDb[]>([])
+  const [menus, setMenus] = useState<MenuWithDishes[]>([])
   const [menusStatus, setMenusStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
   const loadMenus = useCallback(async () => {

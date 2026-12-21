@@ -120,12 +120,31 @@ const table2 = (
 check('admin can create tables', Boolean(table1 && table2))
 
 const elena = (
-  await q(`insert into public.guests (full_name, phone, attending, companions, menu_id, table_id)
-           values ('Elena García López', '34600111222', true, 1, '${adultMenuId}', '${table1}') returning id`)
+  await q(`insert into public.guests (full_name, phone, attending, companions, menu_id, allergen_codes, table_id)
+           values ('Elena García López', '34600111222', true, 1, '${adultMenuId}', array['gluten', 'egg'], '${table1}') returning id`)
 )[0].id
 await q(`insert into public.guests (full_name, phone) values ('Mateo Ruiz Navarro', '34600222333')`)
 await q(`insert into public.guests (full_name, phone, attending) values ('Ana Pérez', '34600333444', true)`)
 check('admin can create guests', Boolean(elena))
+const elenaAllergens = await q(
+  `select allergen_codes from public.guests where id = '${elena}'`,
+)
+check(
+  'guest allergen codes are stored as a validated array',
+  elenaAllergens[0].allergen_codes.length === 2 &&
+    elenaAllergens[0].allergen_codes[0] === 'gluten' &&
+    elenaAllergens[0].allergen_codes[1] === 'egg',
+)
+await expectError(
+  'unknown guest allergen code is rejected',
+  `update public.guests set allergen_codes = array['unicornio'] where id = '${elena}'`,
+  /violates check constraint/i,
+)
+await expectError(
+  'null guest allergen entry is rejected',
+  `update public.guests set allergen_codes = array['egg', null]::text[] where id = '${elena}'`,
+  /violates check constraint/i,
+)
 
 await expectError(
   'unique phone is enforced',

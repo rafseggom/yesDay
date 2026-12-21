@@ -1,6 +1,7 @@
 import type { jsPDF } from 'jspdf'
 import type { UserOptions } from 'jspdf-autotable'
 import { weddingConfig } from '@/config/weddingConfig'
+import { guestAllergenSummary } from '@/lib/adminGuests'
 import { computeGuestStats, getMenuLabel } from '@/lib/adminStats'
 import { formatDateTime } from '@/lib/dates'
 import { formatTemplate } from '@/lib/format'
@@ -189,11 +190,12 @@ export async function downloadCateringPdf(guests: GuestRowDb[], menus: MenuRowDb
   if (confirmed.length === 0) {
     drawEmptyMessage(doc, admin.pdf.noConfirmedGuests, y + 4)
   } else {
-    const body = confirmed.map((guest) => [
+    const allergenTexts = confirmed.map((guest) => guestAllergenSummary(guest))
+    const body = confirmed.map((guest, index) => [
       guest.full_name,
       String(1 + guest.companions),
       getMenuLabel(guest.menu_id, menus),
-      guest.allergies?.trim() || admin.pdf.noAllergies,
+      allergenTexts[index] || admin.pdf.noAllergies,
     ])
 
     autoTable(
@@ -218,7 +220,7 @@ export async function downloadCateringPdf(guests: GuestRowDb[], menus: MenuRowDb
         {
           didParseCell: (data) => {
             if (data.section !== 'body' || data.column.index !== 3) return
-            const hasAllergies = Boolean(confirmed[data.row.index]?.allergies?.trim())
+            const hasAllergies = Boolean(allergenTexts[data.row.index])
             if (hasAllergies) {
               data.cell.styles.textColor = DANGER
               data.cell.styles.fontStyle = 'bold'

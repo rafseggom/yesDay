@@ -19,7 +19,7 @@
  *   Cabecera x-rsvp-token: <token> para las acciones autenticadas.
  *   { "action": "get" } -> 200 { guest }
  *   { "action": "update", "rsvp": { fullName, attending, companions, menuId,
- *     allergies, busOutboundId, busReturnId, email } } -> 200 { guest }
+ *     allergenCodes, allergies, busOutboundId, busReturnId, email } } -> 200 { guest }
  *     -> 400 invalid_payload | invalid_menu | invalid_bus
  *     -> 409 bus_full (el autobús ya no tiene plazas para invitado + acompañantes)
  *
@@ -45,6 +45,22 @@ import {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const ALLERGEN_CODES = new Set([
+  'gluten',
+  'crustaceans',
+  'egg',
+  'fish',
+  'peanuts',
+  'soy',
+  'milk',
+  'nuts',
+  'celery',
+  'mustard',
+  'sesame',
+  'sulphites',
+  'lupin',
+  'molluscs',
+])
 
 interface GuestRow {
   id: string
@@ -54,6 +70,7 @@ interface GuestRow {
   attending: boolean | null
   companions: number
   menu_id: string | null
+  allergen_codes: string[] | null
   allergies: string | null
   bus_outbound_id: string | null
   bus_return_id: string | null
@@ -71,6 +88,7 @@ interface PublicGuest {
   attending: boolean | null
   companions: number
   menuId: string | null
+  allergenCodes: string[]
   allergies: string | null
   busOutboundId: string | null
   busReturnId: string | null
@@ -83,6 +101,7 @@ interface UpdateInput {
   attending: boolean
   companions: number
   menuId: string | null
+  allergenCodes: string[]
   allergies: string | null
   busOutboundId: string | null
   busReturnId: string | null
@@ -97,11 +116,24 @@ function toPublicGuest(guest: GuestRow): PublicGuest {
     attending: guest.attending,
     companions: guest.companions,
     menuId: guest.menu_id,
+    allergenCodes: Array.isArray(guest.allergen_codes) ? guest.allergen_codes : [],
     allergies: guest.allergies,
     busOutboundId: guest.bus_outbound_id,
     busReturnId: guest.bus_return_id,
     updatedAt: guest.updated_at,
   }
+}
+
+/** Array de codigos EU-14; undefined/null = []; cualquier otro valor = invalido. */
+function parseAllergenCodes(value: unknown): string[] | null {
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) return null
+  const codes: string[] = []
+  for (const item of value) {
+    if (typeof item !== 'string' || !ALLERGEN_CODES.has(item)) return null
+    if (!codes.includes(item)) codes.push(item)
+  }
+  return codes
 }
 
 /** null/undefined = sin autobús; UUID valido = cadena; cualquier otra cosa = invalido. */
@@ -136,6 +168,7 @@ function parseUpdateInput(raw: unknown): UpdateInput | null {
       attending: false,
       companions: 0,
       menuId: null,
+      allergenCodes: [],
       allergies: null,
       busOutboundId: null,
       busReturnId: null,
@@ -154,6 +187,9 @@ function parseUpdateInput(raw: unknown): UpdateInput | null {
 
   if (typeof value.menuId !== 'string' || !UUID_PATTERN.test(value.menuId)) return null
   const menuId = value.menuId
+
+  const allergenCodes = parseAllergenCodes(value.allergenCodes)
+  if (!allergenCodes) return null
 
   let allergies: string | null = null
   if (value.allergies !== undefined && value.allergies !== null) {
@@ -174,6 +210,7 @@ function parseUpdateInput(raw: unknown): UpdateInput | null {
     attending: true,
     companions,
     menuId,
+    allergenCodes,
     allergies,
     busOutboundId,
     busReturnId,
@@ -347,6 +384,7 @@ async function handleUpdate(guest: GuestRow, input: UpdateInput): Promise<Respon
       attending: input.attending,
       companions: input.companions,
       menu_id: input.menuId,
+      allergen_codes: input.allergenCodes,
       allergies: input.allergies,
       bus_outbound_id: input.busOutboundId,
       bus_return_id: input.busReturnId,

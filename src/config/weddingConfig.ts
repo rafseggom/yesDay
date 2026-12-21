@@ -262,6 +262,12 @@ export interface WeddingConfig {
       menuUnavailableError: string
       allergiesLabel: string
       allergiesPlaceholder: string
+      menuAllergensLabel: string
+      menuAllergensHint: string
+      allAllergensLabel: string
+      allAllergensHint: string
+      otherAllergensLabel: string
+      otherAllergensHint: string
       busLabel: string
       busHint: string
       busLoadingLabel: string
@@ -635,6 +641,7 @@ export interface WeddingConfig {
         companionsNone: string
         menuLabel: string
         menuNone: string
+        allergensChecklistLabel: string
         allergiesLabel: string
         allergiesPlaceholder: string
         busLabel: string
@@ -1240,8 +1247,17 @@ export const weddingConfig = {
       menuEmptyLabel: 'Todavía no hay menús disponibles. Inténtalo de nuevo más tarde.',
       menuUnavailableError:
         'El menú que habías elegido ya no está disponible. Selecciona otro y vuelve a guardar.',
-      allergiesLabel: 'Alergias o intolerancias',
-      allergiesPlaceholder: 'Cuéntanos si hay algo que debamos saber (opcional)',
+      allergiesLabel: 'Otros (texto libre)',
+      allergiesPlaceholder:
+        'Cuéntanos si hay alguna alergia o intolerancia que no aparezca arriba (opcional)',
+      menuAllergensLabel: 'Alérgenos de tu menú',
+      menuAllergensHint:
+        'Estos son los alérgenos que aparecen en los platos del menú que has elegido. Marca los que te afecten.',
+      allAllergensLabel: 'Alérgenos',
+      allAllergensHint: 'Marca los alérgenos a los que eres alérgico o intolerante.',
+      otherAllergensLabel: 'Otros alérgenos',
+      otherAllergensHint:
+        'Marca cualquier otro alérgeno que te afecte aunque no esté en tu menú.',
       busLabel: 'Autobús',
       busHint:
         'Si quieres venir en autobús, elige el de ida y el de vuelta que prefieras. Verás las plazas libres de cada uno.',
@@ -1912,8 +1928,9 @@ export const weddingConfig = {
         companionsNone: 'Sin acompañantes',
         menuLabel: 'Menú',
         menuNone: 'Sin menú asignado',
-        allergiesLabel: 'Alergias o intolerancias',
-        allergiesPlaceholder: 'Opcional',
+        allergensChecklistLabel: 'Alérgenos',
+        allergiesLabel: 'Otras alergias o intolerancias',
+        allergiesPlaceholder: 'Texto libre (opcional)',
         busLabel: 'Autobús',
         busNoneLabel: 'Sin autobús',
         busOutboundLabel: 'Bus de ida',

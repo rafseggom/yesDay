@@ -1,3 +1,5 @@
+import type { AllergenCode } from '@/config/weddingConfig'
+import { getAllergen, normalizeAllergens } from '@/lib/allergens'
 import type { GuestRowDb } from '@/lib/database.types'
 import { isValidPhoneInput, normalizePhoneDigits } from '@/lib/rsvp'
 
@@ -73,6 +75,7 @@ export interface GuestFormValues {
   attendance: GuestAttendanceInput
   companions: number
   menuId: string | null
+  allergenCodes: AllergenCode[]
   allergies: string
   busOutboundId: string | null
   busReturnId: string | null
@@ -85,6 +88,7 @@ export const EMPTY_GUEST_FORM: GuestFormValues = {
   attendance: 'pending',
   companions: 0,
   menuId: null,
+  allergenCodes: [],
   allergies: '',
   busOutboundId: null,
   busReturnId: null,
@@ -99,6 +103,7 @@ export function guestToFormValues(guest: GuestRowDb): GuestFormValues {
       guest.attending === true ? 'attending' : guest.attending === false ? 'declined' : 'pending',
     companions: guest.companions,
     menuId: guest.menu_id,
+    allergenCodes: normalizeAllergens(guest.allergen_codes),
     allergies: guest.allergies ?? '',
     busOutboundId: guest.bus_outbound_id,
     busReturnId: guest.bus_return_id,
@@ -124,6 +129,7 @@ export interface GuestDbPayload {
   attending: boolean | null
   companions: number
   menu_id: string | null
+  allergen_codes: AllergenCode[]
   allergies: string | null
   bus_outbound_id: string | null
   bus_return_id: string | null
@@ -144,10 +150,31 @@ export function toGuestDbPayload(values: GuestFormValues): GuestDbPayload {
     attending,
     companions: going ? Math.min(10, Math.max(0, Math.trunc(values.companions))) : 0,
     menu_id: going && values.menuId ? values.menuId : null,
+    allergen_codes: going ? normalizeAllergens(values.allergenCodes) : [],
     allergies: going && allergies.length > 0 ? allergies : null,
     bus_outbound_id: going ? values.busOutboundId : null,
     bus_return_id: going ? values.busReturnId : null,
   }
+}
+
+/** Texto legible con los alérgenos marcados y el texto libre del invitado. */
+export function guestAllergenSummary(
+  guest: Pick<GuestRowDb, 'allergen_codes' | 'allergies'>,
+): string {
+  const labels = normalizeAllergens(guest.allergen_codes).map(
+    (code) => getAllergen(code).label,
+  )
+  const freeText = guest.allergies?.trim() ?? ''
+  return [...labels, ...(freeText ? [freeText] : [])].join(' · ')
+}
+
+export function hasGuestAllergies(
+  guest: Pick<GuestRowDb, 'allergen_codes' | 'allergies'>,
+): boolean {
+  return (
+    normalizeAllergens(guest.allergen_codes).length > 0 ||
+    Boolean(guest.allergies?.trim())
+  )
 }
 
 export function guestStatusKey(guest: GuestRowDb): 'attending' | 'pending' | 'declined' {

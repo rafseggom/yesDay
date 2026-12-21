@@ -1,4 +1,5 @@
 import { weddingConfig } from '@/config/weddingConfig'
+import { hasGuestAllergies } from '@/lib/adminGuests'
 import type { GuestRowDb, MenuRowDb } from '@/lib/database.types'
 
 const { admin } = weddingConfig
@@ -53,7 +54,7 @@ export function computeGuestStats(guests: GuestRowDb[], menus: MenuRowDb[]): Gue
     if (guest.menu_id && guest.menu_id in menuCounts) stats.menuCounts[guest.menu_id] += 1
     else stats.menuUnset += 1
 
-    if (guest.allergies && guest.allergies.trim().length > 0) stats.allergiesCount += 1
+    if (hasGuestAllergies(guest)) stats.allergiesCount += 1
     if (guest.bus_outbound_id) stats.busOutboundSeats += people
     if (guest.bus_return_id) stats.busReturnSeats += people
   }

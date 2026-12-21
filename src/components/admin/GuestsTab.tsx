@@ -14,6 +14,7 @@ import {
   DEFAULT_GUEST_FILTERS,
   EMPTY_GUEST_FORM,
   filterGuests,
+  guestAllergenSummary,
   guestToFormValues,
   hasActiveGuestFilters,
   toGuestDbPayload,
@@ -451,7 +452,9 @@ export function GuestsTab({ guests, menus, buses, onRefresh }: GuestsTabProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
-                      {filtered.map((guest) => (
+                      {filtered.map((guest) => {
+                        const allergySummary = guestAllergenSummary(guest)
+                        return (
                         <tr key={guest.id} className="align-top">
                           <td className="px-4 py-3.5">
                             <p className="font-medium text-ink">{guest.full_name}</p>
@@ -460,10 +463,10 @@ export function GuestsTab({ guests, menus, buses, onRefresh }: GuestsTabProps) {
                                 {guest.email}
                               </p>
                             ) : null}
-                            {guest.allergies?.trim() ? (
+                            {allergySummary ? (
                               <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-danger">
                                 <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
-                                <span>{guest.allergies}</span>
+                                <span>{allergySummary}</span>
                               </p>
                             ) : null}
                           </td>
@@ -497,7 +500,8 @@ export function GuestsTab({ guests, menus, buses, onRefresh }: GuestsTabProps) {
                             />
                           </td>
                         </tr>
-                      ))}
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -506,6 +510,7 @@ export function GuestsTab({ guests, menus, buses, onRefresh }: GuestsTabProps) {
               <ul className="space-y-3 lg:hidden">
                 {filtered.map((guest) => {
                   const going = guest.attending === true
+                  const allergySummary = guestAllergenSummary(guest)
 
                   return (
                     <li key={guest.id} className="card p-4">
@@ -534,10 +539,10 @@ export function GuestsTab({ guests, menus, buses, onRefresh }: GuestsTabProps) {
                         </span>
                       </div>
 
-                      {guest.allergies?.trim() ? (
+                      {allergySummary ? (
                         <p className="mt-2.5 flex items-start gap-1.5 rounded-field bg-danger-soft/70 px-3 py-2 text-xs leading-relaxed text-danger">
                           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                          <span>{guest.allergies}</span>
+                          <span>{allergySummary}</span>
                         </p>
                       ) : null}
 

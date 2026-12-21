@@ -2,14 +2,17 @@ import { CalendarCheck, CheckCircle2, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
+import type { AllergenCode } from '@/config/weddingConfig'
+import { ALLERGENS, normalizeAllergens } from '@/lib/allergens'
 import type { PublicBus } from '@/lib/buses'
 import { seatsNeeded, stopNames } from '@/lib/buses'
 import { cn } from '@/lib/cn'
-import type { MenuRowDb } from '@/lib/database.types'
 import { formatTemplate } from '@/lib/format'
-import { sortMenus } from '@/lib/menus'
+import { getAllergensInMenu, sortMenus } from '@/lib/menus'
+import type { MenuWithDishes } from '@/lib/menus'
 import { RsvpApiError, rsvpUpdate } from '@/lib/rsvp'
 import type { RsvpGuest } from '@/lib/rsvp'
+import { AllergenCheckboxes } from '@/components/menu/AllergenCheckboxes'
 
 const { form } = weddingConfig.rsvp
 
@@ -21,7 +24,7 @@ export type BusesStatus = 'loading' | 'ready' | 'error'
 interface RsvpFormProps {
   token: string
   guest: RsvpGuest
-  menus: MenuRowDb[]
+  menus: MenuWithDishes[]
   menusStatus: MenusStatus
   buses: PublicBus[]
   busesStatus: BusesStatus
@@ -187,6 +190,9 @@ export function RsvpForm({
   const [attending, setAttending] = useState<boolean | null>(guest.attending)
   const [companions, setCompanions] = useState(guest.companions)
   const [menuId, setMenuId] = useState<string | null>(guest.menuId)
+  const [allergenCodes, setAllergenCodes] = useState<AllergenCode[]>(() =>
+    normalizeAllergens(guest.allergenCodes),
+  )
   const [allergies, setAllergies] = useState(guest.allergies ?? '')
   const [busOutboundId, setBusOutboundId] = useState<string | null>(guest.busOutboundId)
   const [busReturnId, setBusReturnId] = useState<string | null>(guest.busReturnId)
@@ -199,12 +205,31 @@ export function RsvpForm({
   const going = attending === true
   const sortedMenus = sortMenus(menus)
   const menusReady = menusStatus === 'ready' && sortedMenus.length > 0
+  const selectedMenu = sortedMenus.find((menu) => menu.id === menuId) ?? null
+  const menuAllergenCodes = getAllergensInMenu(selectedMenu)
+  const menuAllergenSet = new Set(menuAllergenCodes)
+  const menuAllergenOptions = ALLERGENS.filter((allergen) =>
+    menuAllergenSet.has(allergen.code),
+  )
+  const otherAllergenOptions = ALLERGENS.filter(
+    (allergen) => !menuAllergenSet.has(allergen.code),
+  )
+  const hasMenuAllergens = menuAllergenOptions.length > 0
   const outboundBuses = buses.filter((bus) => bus.direction === 'outbound')
   const returnBuses = buses.filter((bus) => bus.direction === 'return')
   const showBusSection =
     busesStatus !== 'ready' || outboundBuses.length > 0 || returnBuses.length > 0
   const neededSeats = seatsNeeded(companions)
   const persistedSeats = seatsNeeded(guest.companions)
+
+  function toggleAllergen(code: AllergenCode) {
+    setAllergenCodes((previous) =>
+      previous.includes(code)
+        ? normalizeAllergens(previous.filter((item) => item !== code))
+        : normalizeAllergens([...previous, code]),
+    )
+    markEdited()
+  }
 
   function handleCompanionsChange(next: number) {
     setCompanions(next)
@@ -258,6 +283,7 @@ export function RsvpForm({
         attending,
         companions: attending ? companions : 0,
         menuId: attending ? menuId : null,
+        allergenCodes: attending ? allergenCodes : [],
         allergies: attending ? allergies : '',
         busOutboundId: attending ? busOutboundId : null,
         busReturnId: attending ? busReturnId : null,
@@ -267,6 +293,7 @@ export function RsvpForm({
       setAttending(updated.attending)
       setCompanions(updated.companions)
       setMenuId(updated.menuId)
+      setAllergenCodes(normalizeAllergens(updated.allergenCodes))
       setAllergies(updated.allergies ?? '')
       setBusOutboundId(updated.busOutboundId)
       setBusReturnId(updated.busReturnId)
@@ -438,6 +465,36 @@ export function RsvpForm({
             )}
             <p className="field-hint">{form.menuHint}</p>
           </fieldset>
+
+          {hasMenuAllergens ? (
+            <fieldset className="min-w-0">
+              <legend className="field-label">{form.menuAllergensLabel}</legend>
+              <p className="field-hint mt-0 mb-2.5">{form.menuAllergensHint}</p>
+              <AllergenCheckboxes
+                options={menuAllergenOptions}
+                selected={allergenCodes}
+                onToggle={toggleAllergen}
+                disabled={submitting}
+              />
+            </fieldset>
+          ) : null}
+
+          {otherAllergenOptions.length > 0 ? (
+            <fieldset className="min-w-0">
+              <legend className="field-label">
+                {hasMenuAllergens ? form.otherAllergensLabel : form.allAllergensLabel}
+              </legend>
+              <p className="field-hint mt-0 mb-2.5">
+                {hasMenuAllergens ? form.otherAllergensHint : form.allAllergensHint}
+              </p>
+              <AllergenCheckboxes
+                options={otherAllergenOptions}
+                selected={allergenCodes}
+                onToggle={toggleAllergen}
+                disabled={submitting}
+              />
+            </fieldset>
+          ) : null}
 
           <div>
             <label htmlFor="rsvp-allergies" className="field-label">

@@ -257,6 +257,27 @@ create table if not exists public.guests (
   menu_id uuid references public.menus(id) on delete set null,
   allergies text
     check (allergies is null or char_length(allergies) <= 500),
+  allergen_codes text[] not null default '{}'::text[]
+    check (
+      (cardinality(allergen_codes) = 0 or array_ndims(allergen_codes) = 1)
+      and array_position(allergen_codes, null) is null
+      and allergen_codes <@ array[
+        'gluten',
+        'crustaceans',
+        'egg',
+        'fish',
+        'peanuts',
+        'soy',
+        'milk',
+        'nuts',
+        'celery',
+        'mustard',
+        'sesame',
+        'sulphites',
+        'lupin',
+        'molluscs'
+      ]::text[]
+    ),
   bus_outbound_id uuid references public.buses(id) on delete set null,
   bus_return_id uuid references public.buses(id) on delete set null,
   table_id uuid references public.tables(id) on delete set null,
@@ -274,6 +295,8 @@ create table if not exists public.guests (
 -- autobús antes de migrar los antiguos valores (ver sección 8).
 alter table public.guests add column if not exists menu_id uuid
   references public.menus(id) on delete set null;
+alter table public.guests add column if not exists allergen_codes text[]
+  not null default '{}'::text[];
 alter table public.guests add column if not exists bus_outbound_id uuid
   references public.buses(id) on delete set null;
 alter table public.guests add column if not exists bus_return_id uuid
@@ -283,6 +306,40 @@ comment on table public.guests is
   'Invitados. Sin acceso para anon: el invitado solo lee y edita su fila mediante la Edge Function rsvp con su token de sesión.';
 comment on column public.guests.menu_id is
   'Menú elegido por el invitado (FK a public.menus). NULL = sin menú o no asiste.';
+comment on column public.guests.allergen_codes is
+  'Alérgenos marcados por el invitado (códigos EU-14). Se combinan con el texto libre de allergies.';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'guests_allergen_codes_check'
+      and conrelid = 'public.guests'::regclass
+  ) then
+    alter table public.guests add constraint guests_allergen_codes_check
+      check (
+        (cardinality(allergen_codes) = 0 or array_ndims(allergen_codes) = 1)
+        and array_position(allergen_codes, null) is null
+        and allergen_codes <@ array[
+          'gluten',
+          'crustaceans',
+          'egg',
+          'fish',
+          'peanuts',
+          'soy',
+          'milk',
+          'nuts',
+          'celery',
+          'mustard',
+          'sesame',
+          'sulphites',
+          'lupin',
+          'molluscs'
+        ]::text[]
+      );
+  end if;
+end;
+$$;
 comment on column public.guests.bus_outbound_id is
   'Autobús de ida elegido (FK a public.buses, direction = outbound). NULL = sin bus de ida.';
 comment on column public.guests.bus_return_id is

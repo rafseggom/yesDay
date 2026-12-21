@@ -2,11 +2,14 @@ import { LoaderCircle, Pencil, Save, UserPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
+import type { AllergenCode } from '@/config/weddingConfig'
 import { validateGuestForm } from '@/lib/adminGuests'
 import type { GuestAttendanceInput, GuestFormValues } from '@/lib/adminGuests'
 import { sortBusesForDirection } from '@/lib/adminBuses'
+import { ALLERGENS, normalizeAllergens } from '@/lib/allergens'
 import type { BusRowDb, MenuRowDb } from '@/lib/database.types'
 import { sortMenus } from '@/lib/menus'
+import { AllergenCheckboxes } from '@/components/menu/AllergenCheckboxes'
 
 const { admin } = weddingConfig
 const copy = admin.guests.form
@@ -52,6 +55,14 @@ export function GuestForm({
   function update(patch: Partial<GuestFormValues>) {
     setValues((previous) => ({ ...previous, ...patch }))
     if (error) setError(null)
+  }
+
+  function toggleAllergen(code: AllergenCode) {
+    update({
+      allergenCodes: values.allergenCodes.includes(code)
+        ? normalizeAllergens(values.allergenCodes.filter((item) => item !== code))
+        : normalizeAllergens([...values.allergenCodes, code]),
+    })
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -227,6 +238,16 @@ export function GuestForm({
                 ))}
               </select>
             </div>
+
+            <fieldset className="min-w-0 sm:col-span-2">
+              <legend className="field-label">{copy.allergensChecklistLabel}</legend>
+              <AllergenCheckboxes
+                options={ALLERGENS}
+                selected={values.allergenCodes}
+                onToggle={toggleAllergen}
+                disabled={submitting}
+              />
+            </fieldset>
 
             <div className="sm:col-span-2">
               <label htmlFor="admin-guest-allergies" className="field-label">

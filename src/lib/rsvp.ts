@@ -1,3 +1,5 @@
+import type { AllergenCode } from '@/config/weddingConfig'
+import { normalizeAllergens } from '@/lib/allergens'
 import { getFunctionUrl, isSupabaseConfigured, supabaseAnonKey } from '@/lib/env'
 
 export type RsvpErrorCode =
@@ -33,6 +35,7 @@ export interface RsvpGuest {
   attending: boolean | null
   companions: number
   menuId: string | null
+  allergenCodes: AllergenCode[]
   allergies: string | null
   busOutboundId: string | null
   busReturnId: string | null
@@ -54,6 +57,7 @@ export interface RsvpUpdateInput {
   attending: boolean
   companions: number
   menuId: string | null
+  allergenCodes: AllergenCode[]
   allergies: string
   busOutboundId: string | null
   busReturnId: string | null
@@ -79,6 +83,7 @@ interface ServerGuest {
   attending: boolean | null
   companions: number
   menuId: string | null
+  allergenCodes: AllergenCode[] | null
   allergies: string | null
   busOutboundId: string | null
   busReturnId: string | null
@@ -94,6 +99,7 @@ function parseGuest(raw: ServerGuest): RsvpGuest {
     attending: raw.attending,
     companions: raw.companions,
     menuId: typeof raw.menuId === 'string' ? raw.menuId : null,
+    allergenCodes: normalizeAllergens(raw.allergenCodes),
     allergies: raw.allergies,
     busOutboundId: typeof raw.busOutboundId === 'string' ? raw.busOutboundId : null,
     busReturnId: typeof raw.busReturnId === 'string' ? raw.busReturnId : null,
@@ -178,6 +184,7 @@ export async function rsvpUpdate(token: string, input: RsvpUpdateInput): Promise
         attending: input.attending,
         companions: input.companions,
         menuId: input.menuId,
+        allergenCodes: input.allergenCodes,
         allergies: input.allergies.trim() || null,
         busOutboundId: input.busOutboundId,
         busReturnId: input.busReturnId,

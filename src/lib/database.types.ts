@@ -94,6 +94,7 @@ type GuestRow = {
   companions: number
   menu_id: string | null
   allergies: string | null
+  allergen_codes: AllergenCode[]
   bus_outbound_id: string | null
   bus_return_id: string | null
   table_id: string | null

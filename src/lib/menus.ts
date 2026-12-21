@@ -1,5 +1,5 @@
 import type { AllergenCode } from '@/config/weddingConfig'
-import { normalizeAllergens } from '@/lib/allergens'
+import { ALLERGEN_CODES, normalizeAllergens } from '@/lib/allergens'
 import type { DishRowDb, MenuRowDb } from '@/lib/database.types'
 
 export interface MenuDish {
@@ -74,22 +74,23 @@ export function buildMenuCards(menus: MenuRowDb[], dishes: DishRowDb[]): MenuWit
   }))
 }
 
+/** Alérgenos distintos presentes en los platos de un menú, en orden de catálogo. */
+export function getAllergensInMenu(
+  menu: Pick<MenuWithDishes, 'dishes'> | null | undefined,
+): AllergenCode[] {
+  const present = new Set<AllergenCode>()
+  for (const dish of menu?.dishes ?? []) {
+    for (const code of dish.allergens) present.add(code)
+  }
+  return ALLERGEN_CODES.filter((code) => present.has(code))
+}
+
 /**
- * Carga los menús públicos (solo lectura anon) para el formulario de RSVP.
- * Importa supabase-js de forma diferida para no cargarlo en el arranque.
+ * Carga los menús públicos con sus platos (para el RSVP: permite mostrar los
+ * alérgenos presentes en el menú elegido).
  */
-export async function fetchMenus(): Promise<MenuRowDb[]> {
-  const { supabase } = await import('@/lib/supabase')
-  if (!supabase) throw new Error('not_configured')
-
-  const { data, error } = await supabase
-    .from('menus')
-    .select('*')
-    .order('position', { ascending: true })
-    .order('name', { ascending: true })
-
-  if (error) throw error
-  return (data ?? []) as MenuRowDb[]
+export async function fetchMenus(): Promise<MenuWithDishes[]> {
+  return fetchPublicMenus()
 }
 
 /** Carga menús y platos públicos agrupados para la sección Menú de la web. */
