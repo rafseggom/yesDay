@@ -62,9 +62,10 @@ function calendarIcsPlugin(): Plugin {
   }
 }
 
-// PWA pensada principalmente para instalar el panel privado (/admin) en el
-// movil de los novios. El manifest toma los nombres de weddingConfig y los
-// colores deben coincidir con --color-bg de src/index.css.
+// PWA de la web de boda: se instala desde la web publica y al abrirla muestra
+// la web; si hay sesion de administracion guardada, useAdminEntry redirige al
+// panel /admin automaticamente. El manifest toma los nombres de weddingConfig
+// y los colores deben coincidir con --color-bg de src/index.css.
 export default defineConfig({
   plugins: [
     react(),
@@ -74,13 +75,14 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       manifest: {
+        // Se conserva id '/admin' para no invalidar las PWA ya instaladas.
         id: '/admin',
-        name: `${weddingConfig.site.name} · ${weddingConfig.admin.appName}`,
+        name: `${weddingConfig.site.name} · ${weddingConfig.couple.bride.firstName} y ${weddingConfig.couple.groom.firstName}`,
         short_name: weddingConfig.site.name,
-        description: weddingConfig.admin.manifestDescription,
+        description: weddingConfig.site.seo.description,
         lang: weddingConfig.site.locale,
         dir: 'ltr',
-        start_url: '/admin',
+        start_url: '/',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait-primary',

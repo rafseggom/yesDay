@@ -339,6 +339,15 @@ export interface WeddingConfig {
     tooManyFilesLabel: string
     viewPhotoLabel: string
     closePhotoLabel: string
+    downloadPhotoLabel: string
+    downloadAlbumLabel: string
+    downloadAlbumHint: string
+    zipPreparingLabel: string
+    zipFetchingLabel: string
+    zipCompressingLabel: string
+    zipReadyMessage: string
+    zipPartialMessage: string
+    zipError: string
     maxFilesPerUpload: number
     maxSizeMB: number
     acceptedTypes: string
@@ -354,7 +363,9 @@ export interface WeddingConfig {
       logoutLabel: string
       refreshLabel: string
       refreshingLabel: string
+      viewSiteLabel: string
     }
+    backToPanelLabel: string
     login: {
       title: string
       description: string
@@ -1195,6 +1206,17 @@ export const weddingConfig = {
     tooManyFilesLabel: 'Puedes subir hasta {max} fotos a la vez.',
     viewPhotoLabel: 'Ampliar foto',
     closePhotoLabel: 'Cerrar foto',
+    downloadPhotoLabel: 'Descargar foto',
+    downloadAlbumLabel: 'Descargar álbum (ZIP)',
+    downloadAlbumHint:
+      'Puedes guardar cualquier foto o todo el álbum en un archivo ZIP.',
+    zipPreparingLabel: 'Preparando el ZIP...',
+    zipFetchingLabel: 'Preparando el ZIP... {done} de {total} fotos',
+    zipCompressingLabel: 'Comprimiendo el ZIP... {percent}%',
+    zipReadyMessage: 'ZIP listo con {count} fotos.',
+    zipPartialMessage:
+      'Se descargaron {done} de {total} fotos; el resto no se pudo descargar.',
+    zipError: 'No se pudo descargar ninguna foto. Inténtalo de nuevo.',
     maxFilesPerUpload: 10,
     maxSizeMB: 20,
     acceptedTypes: 'image/*',
@@ -1211,7 +1233,9 @@ export const weddingConfig = {
       logoutLabel: 'Cerrar sesión',
       refreshLabel: 'Actualizar datos',
       refreshingLabel: 'Actualizando...',
+      viewSiteLabel: 'Ver la web',
     },
+    backToPanelLabel: 'Volver al panel',
     login: {
       title: 'Acceso privado',
       description: 'Entra con tu correo y contraseña de administración.',

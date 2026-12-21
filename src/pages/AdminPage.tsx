@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { weddingConfig } from '@/config/weddingConfig'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { supabase } from '@/lib/supabase'
@@ -12,6 +13,7 @@ const { admin, common, site } = weddingConfig
 export function AdminPage() {
   useDocumentMeta({ title: `${admin.appName} · ${site.name}` })
 
+  const navigate = useNavigate()
   const [session, setSession] = useState<Session | null>(null)
   const [checking, setChecking] = useState(() => Boolean(supabase))
 
@@ -40,8 +42,12 @@ export function AdminPage() {
   }, [])
 
   function handleSignOut() {
-    if (!supabase) return
-    void supabase.auth.signOut()
+    // Al cerrar sesion se vuelve a la web publica (el acceso al panel es privado).
+    if (!supabase) {
+      navigate('/', { replace: true })
+      return
+    }
+    void supabase.auth.signOut().finally(() => navigate('/', { replace: true }))
   }
 
   return (

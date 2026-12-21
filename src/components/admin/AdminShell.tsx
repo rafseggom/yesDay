@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import {
   Armchair,
+  ExternalLink,
   Images,
   LayoutDashboard,
   LoaderCircle,
@@ -13,7 +14,9 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { weddingConfig } from '@/config/weddingConfig'
+import { VIEW_PUBLIC_HREF } from '@/hooks/useAdminEntry'
 import { cn } from '@/lib/cn'
 import type {
   GuestRowDb,
@@ -220,6 +223,14 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
                   {email}
                 </span>
               ) : null}
+              <Link
+                to={VIEW_PUBLIC_HREF}
+                className="btn btn-ghost min-h-10 gap-1.5 px-3 text-xs"
+                aria-label={admin.header.viewSiteLabel}
+              >
+                <ExternalLink className="size-4" aria-hidden />
+                <span className="hidden sm:inline">{admin.header.viewSiteLabel}</span>
+              </Link>
               <button
                 type="button"
                 className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-ink-soft transition-colors hover:border-accent hover:text-accent-strong disabled:opacity-60"
