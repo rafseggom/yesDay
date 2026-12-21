@@ -1,14 +1,11 @@
-import { ExternalLink, LoaderCircle, LocateFixed, MapPin, Search } from 'lucide-react'
+import { ExternalLink, LoaderCircle, MapPin, Search } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
-import { cn } from '@/lib/cn'
 import {
-  currentBrowserLocation,
   hasCoordinates,
   locationText,
   mapsUrlFor,
   normalizeLocation,
-  reverseGeocode,
   searchPlaces,
 } from '@/lib/places'
 import type { BusLocation, PlaceSuggestion } from '@/lib/places'
@@ -41,9 +38,6 @@ export function LocationPicker({
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([])
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(false)
-  const [locating, setLocating] = useState(false)
-  const [geoError, setGeoError] = useState(false)
-  const [bias, setBias] = useState<{ lat: number; lng: number } | null>(null)
   const listId = useId()
   const wrapperRef = useRef<HTMLDivElement>(null)
 
@@ -60,11 +54,7 @@ export function LocationPicker({
       controller = new AbortController()
       setSearching(true)
       setSearchError(false)
-      searchPlaces(query, {
-        lat: bias?.lat,
-        lng: bias?.lng,
-        signal: controller.signal,
-      })
+      searchPlaces(query, { signal: controller.signal })
         .then((results) => {
           if (controller?.signal.aborted) return
           setSuggestions(results)
@@ -82,7 +72,7 @@ export function LocationPicker({
       window.clearTimeout(timer)
       controller?.abort()
     }
-  }, [open, query, bias])
+  }, [open, query])
 
   useEffect(() => {
     const handleOutside = (event: Event) => {
@@ -106,95 +96,43 @@ export function LocationPicker({
     setSearchError(false)
   }
 
-  async function handleUseMyLocation() {
-    if (disabled || locating) return
-    setLocating(true)
-    setGeoError(false)
-    try {
-      const position = await currentBrowserLocation()
-      setBias(position)
-      let place: PlaceSuggestion | null = null
-      try {
-        place = await reverseGeocode(position.lat, position.lng)
-      } catch {
-        place = null
-      }
-      if (place) {
-        onChange(normalizeLocation(place))
-      } else {
-        onChange({
-          name: `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`,
-          address: null,
-          lat: position.lat,
-          lng: position.lng,
-        })
-      }
-      setSuggestions([])
-      setFocused(false)
-    } catch {
-      setGeoError(true)
-    } finally {
-      setLocating(false)
-    }
-  }
-
   return (
     <div ref={wrapperRef} className="relative">
       <label htmlFor={id} className="field-label">
         {label}
       </label>
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-faint"
-            aria-hidden
-          />
-          <input
-            id={id}
-            type="text"
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={open ? listId : undefined}
-            aria-autocomplete="list"
-            autoComplete="off"
-            placeholder={placeholder}
-            className="field-input pl-10"
-            value={query}
-            disabled={disabled}
-            onFocus={() => setFocused(true)}
-            onChange={(event) => {
-              setGeoError(false)
-              setSearchError(false)
-              onChange({
-                name: event.target.value,
-                address: null,
-                lat: null,
-                lng: null,
-              })
-              setFocused(true)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setFocused(false)
-            }}
-          />
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-secondary min-h-11 shrink-0 gap-1.5 px-3 text-xs"
-          onClick={() => void handleUseMyLocation()}
-          disabled={disabled || locating}
-          title={copy.useMyLocationLabel}
-        >
-          {locating ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden />
-          ) : (
-            <LocateFixed className="size-4" aria-hidden />
-          )}
-          <span className="hidden sm:inline">
-            {locating ? copy.locatingLabel : copy.useMyLocationLabel}
-          </span>
-        </button>
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-faint"
+          aria-hidden
+        />
+        <input
+          id={id}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-autocomplete="list"
+          autoComplete="off"
+          placeholder={placeholder}
+          className="field-input pl-10"
+          value={query}
+          disabled={disabled}
+          onFocus={() => setFocused(true)}
+          onChange={(event) => {
+            setSearchError(false)
+            onChange({
+              name: event.target.value,
+              address: null,
+              lat: null,
+              lng: null,
+            })
+            setFocused(true)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setFocused(false)
+          }}
+        />
       </div>
 
       {hasSelection ? (
@@ -239,9 +177,7 @@ export function LocationPicker({
                 <li key={place.id} className="border-b border-line last:border-b-0">
                   <button
                     type="button"
-                    className={cn(
-                      'flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left transition-colors hover:bg-accent-soft',
-                    )}
+                    className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left transition-colors hover:bg-accent-soft"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectSuggestion(place)}
                   >
@@ -260,12 +196,6 @@ export function LocationPicker({
             </ul>
           )}
         </div>
-      ) : null}
-
-      {geoError ? (
-        <p role="alert" className="field-hint text-danger">
-          {copy.geoErrorLabel}
-        </p>
       ) : null}
     </div>
   )

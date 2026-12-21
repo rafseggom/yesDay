@@ -724,9 +724,6 @@ export interface WeddingConfig {
         noResultsLabel: string
         searchErrorLabel: string
         suggestionsLabel: string
-        useMyLocationLabel: string
-        locatingLabel: string
-        geoErrorLabel: string
         openInMapsLabel: string
         stopLabel: string
         addStopLabel: string
@@ -2016,10 +2013,6 @@ export const weddingConfig = {
         noResultsLabel: 'Sin sugerencias. Puedes escribir la dirección a mano.',
         searchErrorLabel: 'No se pudo buscar ahora mismo. Puedes escribir la dirección a mano.',
         suggestionsLabel: 'Sugerencias de ubicación',
-        useMyLocationLabel: 'Usar mi ubicación',
-        locatingLabel: 'Localizando...',
-        geoErrorLabel:
-          'No se pudo obtener tu ubicación. Revisa los permisos del navegador o escribe la dirección.',
         openInMapsLabel: 'Ver en Google Maps',
         stopLabel: 'Parada {numero}',
         addStopLabel: 'Añadir parada',

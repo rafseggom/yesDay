@@ -5,6 +5,10 @@
  * OpenStreetMap, sin API key ni facturación) y genera enlaces a Google Maps
  * para abrir la ubicación. Si el administrador escribe a mano una dirección,
  * se guarda igualmente aunque no tenga coordenadas.
+ *
+ * Nota: Photon no admite lang=es (solo default/de/en/fr); enviar lang=es
+ * devuelve 400 y hacía fallar la búsqueda. Se omite lang para obtener los
+ * nombres locales.
  */
 
 export interface BusLocation {
@@ -19,7 +23,6 @@ export interface PlaceSuggestion extends BusLocation {
 }
 
 const PHOTON_SEARCH_URL = 'https://photon.komoot.io/api/'
-const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse'
 
 export function emptyLocation(): BusLocation {
   return { name: '', address: null, lat: null, lng: null }
@@ -154,8 +157,6 @@ function parseFeature(raw: unknown): PlaceSuggestion | null {
 }
 
 interface SearchPlacesOptions {
-  lat?: number | null
-  lng?: number | null
   signal?: AbortSignal
 }
 
@@ -170,16 +171,6 @@ export async function searchPlaces(
   const url = new URL(PHOTON_SEARCH_URL)
   url.searchParams.set('q', trimmed)
   url.searchParams.set('limit', '5')
-  url.searchParams.set('lang', 'es')
-  if (
-    typeof options.lat === 'number' &&
-    Number.isFinite(options.lat) &&
-    typeof options.lng === 'number' &&
-    Number.isFinite(options.lng)
-  ) {
-    url.searchParams.set('lat', String(options.lat))
-    url.searchParams.set('lon', String(options.lng))
-  }
 
   const response = await fetch(url, {
     headers: { Accept: 'application/json' },
@@ -200,45 +191,4 @@ export async function searchPlaces(
   return results
 }
 
-/** Obtiene el nombre y dirección aproximados de unas coordenadas. */
-export async function reverseGeocode(
-  lat: number,
-  lng: number,
-  signal?: AbortSignal,
-): Promise<PlaceSuggestion | null> {
-  const url = new URL(PHOTON_REVERSE_URL)
-  url.searchParams.set('lat', String(lat))
-  url.searchParams.set('lon', String(lng))
-  url.searchParams.set('lang', 'es')
-  url.searchParams.set('limit', '1')
 
-  const response = await fetch(url, {
-    headers: { Accept: 'application/json' },
-    signal,
-  })
-  if (!response.ok) throw new Error('places_reverse_failed')
-
-  const payload: unknown = await response.json()
-  const features = isRecord(payload) && Array.isArray(payload.features) ? payload.features : []
-  return features.length > 0 ? parseFeature(features[0]) : null
-}
-
-/** Pide al navegador la ubicación actual (requiere permiso del usuario). */
-export function currentBrowserLocation(): Promise<{ lat: number; lng: number }> {
-  return new Promise((resolve, reject) => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      reject(new Error('geolocation_unavailable'))
-      return
-    }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        resolve({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        })
-      },
-      () => reject(new Error('geolocation_failed')),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60_000 },
-    )
-  })
-}
