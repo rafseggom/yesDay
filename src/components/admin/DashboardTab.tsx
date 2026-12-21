@@ -1,4 +1,5 @@
 import {
+  Armchair,
   Bus,
   Clock,
   Download,
@@ -15,6 +16,7 @@ import { useMemo, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
 import { computeGuestStats } from '@/lib/adminStats'
 import {
+  downloadBusesPdf,
   downloadCateringPdf,
   downloadGuestsPdf,
   downloadSongsPdf,
@@ -22,12 +24,18 @@ import {
 } from '@/lib/adminPdfs'
 import { cn } from '@/lib/cn'
 import { sortMenus } from '@/lib/menus'
-import type { GuestRowDb, MenuRowDb, SongSuggestionRowDb, TableRowDb } from '@/lib/database.types'
+import type {
+  BusRowDb,
+  GuestRowDb,
+  MenuRowDb,
+  SongSuggestionRowDb,
+  TableRowDb,
+} from '@/lib/database.types'
 
 const { admin } = weddingConfig
 const copy = admin.dashboard
 
-type PdfKind = 'catering' | 'guests' | 'songs' | 'tables'
+type PdfKind = 'catering' | 'guests' | 'songs' | 'buses' | 'tables'
 type Tone = 'neutral' | 'success' | 'gold' | 'muted' | 'accent'
 
 const TONE_CLASSES: Record<Tone, string> = {
@@ -73,11 +81,12 @@ function StatCard({ icon: Icon, label, value, hint, tone = 'neutral' }: StatCard
 interface DashboardTabProps {
   guests: GuestRowDb[]
   menus: MenuRowDb[]
+  buses: BusRowDb[]
   songs: SongSuggestionRowDb[]
   tables: TableRowDb[]
 }
 
-export function DashboardTab({ guests, menus, songs, tables }: DashboardTabProps) {
+export function DashboardTab({ guests, menus, buses, songs, tables }: DashboardTabProps) {
   const stats = useMemo(() => computeGuestStats(guests, menus), [guests, menus])
   const [busyPdf, setBusyPdf] = useState<PdfKind | null>(null)
   const [pdfError, setPdfError] = useState(false)
@@ -107,6 +116,12 @@ export function DashboardTab({ guests, menus, songs, tables }: DashboardTabProps
       icon: Users,
     },
     {
+      kind: 'buses',
+      title: admin.pdf.busesTitle,
+      description: admin.pdf.busesDescription,
+      icon: Bus,
+    },
+    {
       kind: 'songs',
       title: admin.pdf.songsTitle,
       description: admin.pdf.songsDescription,
@@ -116,7 +131,7 @@ export function DashboardTab({ guests, menus, songs, tables }: DashboardTabProps
       kind: 'tables',
       title: admin.pdf.tablesTitle,
       description: admin.pdf.tablesDescription,
-      icon: Bus,
+      icon: Armchair,
     },
   ]
 
@@ -126,7 +141,8 @@ export function DashboardTab({ guests, menus, songs, tables }: DashboardTabProps
     setBusyPdf(kind)
     try {
       if (kind === 'catering') await downloadCateringPdf(guests, menus)
-      else if (kind === 'guests') await downloadGuestsPdf(guests)
+      else if (kind === 'guests') await downloadGuestsPdf(guests, buses)
+      else if (kind === 'buses') await downloadBusesPdf(guests, buses)
       else if (kind === 'songs') await downloadSongsPdf(songs)
       else await downloadTablesPdf(guests, tables)
     } catch {

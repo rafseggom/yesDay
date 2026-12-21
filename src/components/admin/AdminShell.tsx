@@ -364,7 +364,7 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
             ) : null}
 
             {tab === 'dashboard' ? (
-              <DashboardTab guests={guests} menus={menus} songs={songs} tables={tables} />
+              <DashboardTab guests={guests} menus={menus} buses={buses} songs={songs} tables={tables} />
             ) : tab === 'guests' ? (
               <GuestsTab guests={guests} menus={menus} buses={buses} onRefresh={loadCore} />
             ) : tab === 'menus' ? (

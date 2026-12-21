@@ -545,6 +545,8 @@ export interface WeddingConfig {
       guestsDescription: string
       songsTitle: string
       songsDescription: string
+      busesTitle: string
+      busesDescription: string
       tablesTitle: string
       tablesDescription: string
       generatedOn: string
@@ -579,6 +581,14 @@ export interface WeddingConfig {
       unassignedTitle: string
       unassignedEmpty: string
       unassignedNote: string
+      busesEmpty: string
+      busDirectionOutbound: string
+      busDirectionReturn: string
+      busRouteLabel: string
+      busStopsLabel: string
+      busOccupancyLabel: string
+      busSeatsLeftLabel: string
+      busPassengersEmpty: string
       yes: string
       no: string
       none: string
@@ -1826,6 +1836,8 @@ export const weddingConfig = {
       guestsDescription: 'Estado, acompañantes, teléfonos, correo y autobuses.',
       songsTitle: 'Canciones',
       songsDescription: 'Lista ordenada por votos para el DJ.',
+      busesTitle: 'Autobuses',
+      busesDescription: 'Pasajeros, plazas y ocupación de cada autobús.',
       tablesTitle: 'Mesas',
       tablesDescription: 'Invitados agrupados por mesa.',
       generatedOn: 'Generado el',
@@ -1860,6 +1872,14 @@ export const weddingConfig = {
       unassignedTitle: 'Sin mesa asignada',
       unassignedEmpty: 'Todos los invitados confirmados tienen mesa.',
       unassignedNote: 'Invitados confirmados pendientes de asignar.',
+      busesEmpty: 'No hay autobuses configurados.',
+      busDirectionOutbound: 'Ida',
+      busDirectionReturn: 'Vuelta',
+      busRouteLabel: 'Trayecto',
+      busStopsLabel: 'Paradas',
+      busOccupancyLabel: '{used} / {capacity} plazas ocupadas',
+      busSeatsLeftLabel: '{left} libres',
+      busPassengersEmpty: 'No hay invitados confirmados en este autobús.',
       yes: 'Sí',
       no: 'No',
       none: '-',

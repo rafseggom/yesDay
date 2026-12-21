@@ -5,7 +5,14 @@ import { guestAllergenSummary } from '@/lib/adminGuests'
 import { computeGuestStats, getMenuLabel } from '@/lib/adminStats'
 import { formatDateTime } from '@/lib/dates'
 import { formatTemplate } from '@/lib/format'
-import type { GuestRowDb, MenuRowDb, SongSuggestionRowDb, TableRowDb } from '@/lib/database.types'
+import { normalizeLocation } from '@/lib/places'
+import type {
+  BusRowDb,
+  GuestRowDb,
+  MenuRowDb,
+  SongSuggestionRowDb,
+  TableRowDb,
+} from '@/lib/database.types'
 
 const { admin, couple, site, calendar } = weddingConfig
 
@@ -103,6 +110,16 @@ function drawSummaryLine(doc: jsPDF, text: string, y: number): void {
   doc.text(text, MARGIN, y, { maxWidth: CONTENT_WIDTH })
 }
 
+/** Dibuja un texto envuelto al ancho util y devuelve la Y siguiente libre. */
+function drawWrappedSummary(doc: jsPDF, text: string, y: number): number {
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8.5)
+  doc.setTextColor(...SOFT)
+  const lines = doc.splitTextToSize(text, CONTENT_WIDTH) as string[]
+  doc.text(lines, MARGIN, y)
+  return y + lines.length * 4.3
+}
+
 function drawEmptyMessage(doc: jsPDF, text: string, y: number): void {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
@@ -184,8 +201,10 @@ export async function downloadCateringPdf(guests: GuestRowDb[], menus: MenuRowDb
   const menuSummary = menus
     .map((menu) => `${menu.name}: ${stats.menuCounts[menu.id] ?? 0}`)
     .join('   ·   ')
-  if (menuSummary.length > 0) drawSummaryLine(doc, menuSummary, y + 5.2)
-  y += 11
+  y += 5.2
+  if (menuSummary.length > 0) y = drawWrappedSummary(doc, menuSummary, y)
+  else y += 4.3
+  y += 5.5
 
   if (confirmed.length === 0) {
     drawEmptyMessage(doc, admin.pdf.noConfirmedGuests, y + 4)
@@ -237,8 +256,29 @@ export async function downloadCateringPdf(guests: GuestRowDb[], menus: MenuRowDb
   saveDocument(doc, 'catering')
 }
 
+/** Nombre visible de un autobús por id (o null si no hay asignación). */
+function assignedBusLabel(busId: string | null, buses: BusRowDb[]): string | null {
+  if (!busId) return null
+  const bus = buses.find((item) => item.id === busId)
+  return bus ? bus.name : admin.pdf.yes
+}
+
+function sortBuses(buses: BusRowDb[]): BusRowDb[] {
+  return [...buses].sort((a, b) => {
+    if (a.direction !== b.direction) return a.direction === 'outbound' ? -1 : 1
+    return (
+      a.position - b.position ||
+      a.departure_time.localeCompare(b.departure_time) ||
+      a.name.localeCompare(b.name, 'es')
+    )
+  })
+}
+
 /** PDF 2: estado, acompanantes, telefonos, correo y autobuses de todos. */
-export async function downloadGuestsPdf(guests: GuestRowDb[]): Promise<void> {
+export async function downloadGuestsPdf(
+  guests: GuestRowDb[],
+  buses: BusRowDb[],
+): Promise<void> {
   const { doc, autoTable } = await createPdfDocument(
     admin.pdf.guestsTitle,
     admin.pdf.guestsDescription,
@@ -258,14 +298,16 @@ export async function downloadGuestsPdf(guests: GuestRowDb[]): Promise<void> {
   } else {
     const body = sorted.map((guest) => {
       const going = guest.attending === true
+      const outbound = assignedBusLabel(guest.bus_outbound_id, buses)
+      const busReturn = assignedBusLabel(guest.bus_return_id, buses)
       return [
         guest.full_name,
         guest.phone,
         guest.email ?? admin.pdf.none,
         guestStatusLabel(guest),
         going ? String(guest.companions) : admin.pdf.none,
-        going ? (guest.bus_outbound_id ? admin.pdf.yes : admin.pdf.no) : admin.pdf.none,
-        going ? (guest.bus_return_id ? admin.pdf.yes : admin.pdf.no) : admin.pdf.none,
+        going ? (outbound ?? admin.pdf.no) : admin.pdf.none,
+        going ? (busReturn ?? admin.pdf.no) : admin.pdf.none,
       ]
     })
 
@@ -286,13 +328,13 @@ export async function downloadGuestsPdf(guests: GuestRowDb[]): Promise<void> {
         ],
         body,
         {
-          0: { cellWidth: 44, fontStyle: 'bold' },
-          1: { cellWidth: 24 },
-          2: { cellWidth: 38, fontSize: 8.2 },
-          3: { cellWidth: 23 },
-          4: { cellWidth: 15, halign: 'center' },
-          5: { cellWidth: 19, halign: 'center' },
-          6: { cellWidth: 19, halign: 'center' },
+          0: { cellWidth: 38, fontStyle: 'bold' },
+          1: { cellWidth: 22 },
+          2: { cellWidth: 34, fontSize: 7.8 },
+          3: { cellWidth: 18, fontSize: 8.2 },
+          4: { cellWidth: 12, halign: 'center' },
+          5: { cellWidth: 29, fontSize: 7.8 },
+          6: { cellWidth: 29, fontSize: 7.8 },
         },
       ),
     )
@@ -497,4 +539,120 @@ export async function downloadTablesPdf(
 
   drawFooters(doc)
   saveDocument(doc, 'mesas')
+}
+
+/** PDF 5: pasajeros, plazas y ocupación de cada autobús de ida y vuelta. */
+export async function downloadBusesPdf(
+  guests: GuestRowDb[],
+  buses: BusRowDb[],
+): Promise<void> {
+  const { doc, autoTable } = await createPdfDocument(
+    admin.pdf.busesTitle,
+    admin.pdf.busesDescription,
+  )
+
+  const headerY = drawHeader(doc, admin.pdf.busesTitle, admin.pdf.busesDescription)
+  const sortedBuses = sortBuses(buses)
+  const confirmed = guests.filter((guest) => guest.attending === true).sort(sortByName)
+
+  if (sortedBuses.length === 0) {
+    drawEmptyMessage(doc, admin.pdf.busesEmpty, headerY + 2)
+    drawFooters(doc)
+    saveDocument(doc, 'autobuses')
+    return
+  }
+
+  let y = headerY + 2
+
+  for (const [index, bus] of sortedBuses.entries()) {
+    if (index > 0 && y > 228) {
+      doc.addPage()
+      y = 22
+    }
+
+    const passengers = confirmed.filter((guest) =>
+      bus.direction === 'outbound'
+        ? guest.bus_outbound_id === bus.id
+        : guest.bus_return_id === bus.id,
+    )
+    const usedSeats = passengers.reduce((sum, guest) => sum + 1 + guest.companions, 0)
+    const seatsLeft = Math.max(0, bus.capacity - usedSeats)
+    const directionLabel =
+      bus.direction === 'outbound'
+        ? admin.pdf.busDirectionOutbound
+        : admin.pdf.busDirectionReturn
+    const stops = Array.isArray(bus.stops)
+      ? bus.stops
+          .map((stop) => normalizeLocation(stop).name)
+          .filter((name) => name.length > 0)
+      : []
+
+    doc.setFont('times', 'bold')
+    doc.setFontSize(14)
+    doc.setTextColor(...INK)
+    doc.text(`${directionLabel} · ${bus.name} · ${bus.departure_time}`, MARGIN, y)
+
+    let metaY = drawWrappedSummary(
+      doc,
+      `${admin.pdf.busRouteLabel}: ${bus.origin} → ${bus.destination}`,
+      y + 5.2,
+    )
+    if (stops.length > 0) {
+      metaY = drawWrappedSummary(
+        doc,
+        `${admin.pdf.busStopsLabel}: ${stops.join(' · ')}`,
+        metaY,
+      )
+    }
+    metaY = drawWrappedSummary(
+      doc,
+      `${formatTemplate(admin.pdf.busOccupancyLabel, {
+        used: usedSeats,
+        capacity: bus.capacity,
+      })}   ·   ${formatTemplate(admin.pdf.busSeatsLeftLabel, { left: seatsLeft })}`,
+      metaY,
+    )
+
+    if (passengers.length === 0) {
+      doc.setFont('helvetica', 'italic')
+      doc.setFontSize(9)
+      doc.setTextColor(...SOFT)
+      doc.text(admin.pdf.busPassengersEmpty, MARGIN, metaY + 3)
+      y = metaY + 14
+      continue
+    }
+
+    const body = passengers.map((guest) => [
+      guest.full_name,
+      String(guest.companions),
+      String(1 + guest.companions),
+      guest.phone,
+    ])
+
+    autoTable(
+      doc,
+      buildTableOptions(
+        metaY + 2,
+        [
+          [
+            admin.pdf.tableGuestColumn,
+            admin.pdf.tableCompanionsColumn,
+            admin.pdf.tablePeopleColumn,
+            admin.pdf.tablePhoneColumn,
+          ],
+        ],
+        body,
+        {
+          0: { cellWidth: 80, fontStyle: 'bold' },
+          1: { cellWidth: 30, halign: 'center' },
+          2: { cellWidth: 30, halign: 'center' },
+          3: { cellWidth: 42 },
+        },
+      ),
+    )
+    y = getFinalY(doc) + 12
+  }
+
+  drawFooters(doc)
+  saveDocument(doc, 'autobuses')
 }
