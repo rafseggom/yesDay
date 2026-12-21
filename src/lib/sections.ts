@@ -5,6 +5,7 @@ export const SECTION_IDS = {
   home: 'inicio',
   location: 'donde-y-cuando',
   timeline: 'itinerario',
+  menu: 'el-menu',
   rsvp: 'confirmar',
   music: 'musica',
   timeCapsule: 'capsula-del-tiempo',
@@ -26,6 +27,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { id: 'location', label: weddingConfig.nav.location, href: `#${SECTION_IDS.location}` },
   { id: 'timeline', label: weddingConfig.nav.timeline, href: `#${SECTION_IDS.timeline}` },
+  { id: 'menu', label: weddingConfig.nav.menu, href: `#${SECTION_IDS.menu}` },
   { id: 'rsvp', label: weddingConfig.nav.rsvp, href: `#${SECTION_IDS.rsvp}` },
   { id: 'music', label: weddingConfig.nav.music, href: `#${SECTION_IDS.music}` },
   { id: 'timeCapsule', label: weddingConfig.nav.timeCapsule, href: `#${SECTION_IDS.timeCapsule}` },

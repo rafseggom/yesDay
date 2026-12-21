@@ -1,14 +1,9 @@
-import type { MenuId } from '@/config/weddingConfig'
-import type { GuestRowDb, MenuTypeDb } from '@/lib/database.types'
-import {
-  isValidPhoneInput,
-  menuIdFromDb,
-  menuTypeToDb,
-  normalizePhoneDigits,
-} from '@/lib/rsvp'
+import type { GuestRowDb } from '@/lib/database.types'
+import { isValidPhoneInput, normalizePhoneDigits } from '@/lib/rsvp'
 
 export type GuestStatusFilter = 'all' | 'attending' | 'pending' | 'declined'
-export type GuestMenuFilter = 'all' | 'none' | MenuId
+/** 'all', 'none' o el id UUID de un menú. */
+export type GuestMenuFilter = string
 export type GuestBusFilter = 'all' | 'outbound' | 'return'
 
 export interface GuestFilters {
@@ -46,14 +41,15 @@ export function filterGuests(guests: GuestRowDb[], filters: GuestFilters): Guest
 
     if (filters.menu !== 'all') {
       if (guest.attending !== true) return false
-      const menuId = menuIdFromDb(guest.menu_type)
-      if (filters.menu === 'none' ? menuId !== null : menuId !== filters.menu) return false
+      if (filters.menu === 'none' ? guest.menu_id !== null : guest.menu_id !== filters.menu) {
+        return false
+      }
     }
 
-    if (filters.bus === 'outbound' && !(guest.attending === true && guest.bus_outbound)) {
+    if (filters.bus === 'outbound' && !(guest.attending === true && guest.bus_outbound_id)) {
       return false
     }
-    if (filters.bus === 'return' && !(guest.attending === true && guest.bus_return)) {
+    if (filters.bus === 'return' && !(guest.attending === true && guest.bus_return_id)) {
       return false
     }
 
@@ -76,10 +72,10 @@ export interface GuestFormValues {
   email: string
   attendance: GuestAttendanceInput
   companions: number
-  menuType: MenuId | null
+  menuId: string | null
   allergies: string
-  busOutbound: boolean
-  busReturn: boolean
+  busOutboundId: string | null
+  busReturnId: string | null
 }
 
 export const EMPTY_GUEST_FORM: GuestFormValues = {
@@ -88,10 +84,10 @@ export const EMPTY_GUEST_FORM: GuestFormValues = {
   email: '',
   attendance: 'pending',
   companions: 0,
-  menuType: null,
+  menuId: null,
   allergies: '',
-  busOutbound: false,
-  busReturn: false,
+  busOutboundId: null,
+  busReturnId: null,
 }
 
 export function guestToFormValues(guest: GuestRowDb): GuestFormValues {
@@ -102,10 +98,10 @@ export function guestToFormValues(guest: GuestRowDb): GuestFormValues {
     attendance:
       guest.attending === true ? 'attending' : guest.attending === false ? 'declined' : 'pending',
     companions: guest.companions,
-    menuType: menuIdFromDb(guest.menu_type),
+    menuId: guest.menu_id,
     allergies: guest.allergies ?? '',
-    busOutbound: guest.bus_outbound,
-    busReturn: guest.bus_return,
+    busOutboundId: guest.bus_outbound_id,
+    busReturnId: guest.bus_return_id,
   }
 }
 
@@ -127,10 +123,10 @@ export interface GuestDbPayload {
   email: string | null
   attending: boolean | null
   companions: number
-  menu_type: MenuTypeDb | null
+  menu_id: string | null
   allergies: string | null
-  bus_outbound: boolean
-  bus_return: boolean
+  bus_outbound_id: string | null
+  bus_return_id: string | null
 }
 
 /** Convierte el formulario del panel en la fila que se guarda en guests. */
@@ -147,10 +143,10 @@ export function toGuestDbPayload(values: GuestFormValues): GuestDbPayload {
     email: email.length > 0 ? email : null,
     attending,
     companions: going ? Math.min(10, Math.max(0, Math.trunc(values.companions))) : 0,
-    menu_type: going && values.menuType ? menuTypeToDb(values.menuType) : null,
+    menu_id: going && values.menuId ? values.menuId : null,
     allergies: going && allergies.length > 0 ? allergies : null,
-    bus_outbound: going && values.busOutbound,
-    bus_return: going && values.busReturn,
+    bus_outbound_id: going ? values.busOutboundId : null,
+    bus_return_id: going ? values.busReturnId : null,
   }
 }
 

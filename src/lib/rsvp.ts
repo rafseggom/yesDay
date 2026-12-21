@@ -1,5 +1,3 @@
-import type { MenuId } from '@/config/weddingConfig'
-import type { MenuTypeDb } from '@/lib/database.types'
 import { getFunctionUrl, isSupabaseConfigured, supabaseAnonKey } from '@/lib/env'
 
 export type RsvpErrorCode =
@@ -8,6 +6,9 @@ export type RsvpErrorCode =
   | 'locked'
   | 'session_expired'
   | 'invalid_payload'
+  | 'invalid_menu'
+  | 'invalid_bus'
+  | 'bus_full'
   | 'server_error'
   | 'network'
   | 'not_configured'
@@ -31,10 +32,10 @@ export interface RsvpGuest {
   email: string | null
   attending: boolean | null
   companions: number
-  menuType: MenuId | null
+  menuId: string | null
   allergies: string | null
-  busOutbound: boolean
-  busReturn: boolean
+  busOutboundId: string | null
+  busReturnId: string | null
   updatedAt: string
 }
 
@@ -52,35 +53,10 @@ export interface RsvpUpdateInput {
   email: string
   attending: boolean
   companions: number
-  menuType: MenuId | null
+  menuId: string | null
   allergies: string
-  busOutbound: boolean
-  busReturn: boolean
-}
-
-const MENU_TO_DB: Record<MenuId, MenuTypeDb> = {
-  adult: 'adult',
-  child: 'child',
-  vegan: 'vegan',
-  glutenFree: 'gluten_free',
-}
-
-const MENU_FROM_DB: Record<MenuTypeDb, MenuId> = {
-  adult: 'adult',
-  child: 'child',
-  vegan: 'vegan',
-  gluten_free: 'glutenFree',
-}
-
-/** Traduce el menu de la web (camelCase) al valor almacenado en PostgreSQL. */
-export function menuTypeToDb(menu: MenuId): MenuTypeDb {
-  return MENU_TO_DB[menu]
-}
-
-/** Traduce el valor de guests.menu_type a MenuId; null si no es valido. */
-export function menuIdFromDb(value: string | null | undefined): MenuId | null {
-  if (!value || !(value in MENU_FROM_DB)) return null
-  return MENU_FROM_DB[value as MenuTypeDb]
+  busOutboundId: string | null
+  busReturnId: string | null
 }
 
 const KNOWN_ERROR_CODES: RsvpErrorCode[] = [
@@ -89,6 +65,9 @@ const KNOWN_ERROR_CODES: RsvpErrorCode[] = [
   'locked',
   'session_expired',
   'invalid_payload',
+  'invalid_menu',
+  'invalid_bus',
+  'bus_full',
   'server_error',
 ]
 
@@ -99,16 +78,14 @@ interface ServerGuest {
   email: string | null
   attending: boolean | null
   companions: number
-  menuType: string | null
+  menuId: string | null
   allergies: string | null
-  busOutbound: boolean
-  busReturn: boolean
+  busOutboundId: string | null
+  busReturnId: string | null
   updatedAt: string
 }
 
 function parseGuest(raw: ServerGuest): RsvpGuest {
-  const menuType = menuIdFromDb(raw.menuType)
-
   return {
     id: raw.id,
     fullName: raw.fullName,
@@ -116,10 +93,10 @@ function parseGuest(raw: ServerGuest): RsvpGuest {
     email: raw.email,
     attending: raw.attending,
     companions: raw.companions,
-    menuType,
+    menuId: typeof raw.menuId === 'string' ? raw.menuId : null,
     allergies: raw.allergies,
-    busOutbound: Boolean(raw.busOutbound),
-    busReturn: Boolean(raw.busReturn),
+    busOutboundId: typeof raw.busOutboundId === 'string' ? raw.busOutboundId : null,
+    busReturnId: typeof raw.busReturnId === 'string' ? raw.busReturnId : null,
     updatedAt: raw.updatedAt,
   }
 }
@@ -200,10 +177,10 @@ export async function rsvpUpdate(token: string, input: RsvpUpdateInput): Promise
         email: input.email.trim() || null,
         attending: input.attending,
         companions: input.companions,
-        menuType: input.menuType ? menuTypeToDb(input.menuType) : null,
+        menuId: input.menuId,
         allergies: input.allergies.trim() || null,
-        busOutbound: input.busOutbound,
-        busReturn: input.busReturn,
+        busOutboundId: input.busOutboundId,
+        busReturnId: input.busReturnId,
       },
     },
     token,

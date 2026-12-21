@@ -1,4 +1,5 @@
 import { LayoutDashboard } from 'lucide-react'
+import { AppearanceProvider } from '@/context/AppearanceProvider'
 import { DayBHeader } from '@/components/layout/DayBHeader'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
@@ -7,12 +8,14 @@ import { GallerySection } from '@/components/sections/GallerySection'
 import { GiftSection } from '@/components/sections/GiftSection'
 import { HeroSection } from '@/components/sections/HeroSection'
 import { LocationsSection } from '@/components/sections/LocationsSection'
+import { MenuSection } from '@/components/sections/MenuSection'
 import { MusicSection } from '@/components/sections/MusicSection'
 import { RsvpSection } from '@/components/sections/RsvpSection'
 import { TableFinderSection } from '@/components/sections/TableFinderSection'
 import { TimeCapsuleSection } from '@/components/sections/TimeCapsuleSection'
 import { TimelineSection } from '@/components/sections/TimelineSection'
 import { weddingConfig } from '@/config/weddingConfig'
+import { usePublicBuses } from '@/hooks/usePublicBuses'
 import { useAdminEntry } from '@/hooks/useAdminEntry'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { usePublicModes } from '@/hooks/usePublicModes'
@@ -23,14 +26,16 @@ export function HomePage() {
   useDocumentMeta({ title: site.seo.title, description: site.seo.description })
 
   const { dayBActive, tableFinderEnabled, galleryEnabled } = usePublicModes()
+  const { buses, status: busesStatus, reload: reloadBuses } = usePublicBuses()
   const { isAdminViewingPublic } = useAdminEntry()
 
   return (
-    <>
+    <AppearanceProvider>
       {dayBActive ? (
         <DayBHeader
           tableFinderEnabled={tableFinderEnabled}
           galleryEnabled={galleryEnabled}
+          hasBuses={buses.length > 0}
         />
       ) : (
         <SiteHeader />
@@ -40,13 +45,14 @@ export function HomePage() {
         <HeroSection />
         <LocationsSection />
         <TimelineSection />
-        <RsvpSection />
+        <MenuSection />
+        <RsvpSection buses={buses} busesStatus={busesStatus} onReloadBuses={reloadBuses} />
         <MusicSection />
         <TimeCapsuleSection />
         {tableFinderEnabled ? <TableFinderSection /> : null}
         {galleryEnabled ? <GallerySection /> : null}
         <GiftSection />
-        <FaqSection />
+        <FaqSection buses={buses} />
       </main>
 
       <SiteFooter />
@@ -60,6 +66,6 @@ export function HomePage() {
           {admin.backToPanelLabel}
         </a>
       ) : null}
-    </>
+    </AppearanceProvider>
   )
 }

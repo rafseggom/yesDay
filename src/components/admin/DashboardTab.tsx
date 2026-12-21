@@ -13,7 +13,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
-import { computeGuestStats, getMenuLabelById } from '@/lib/adminStats'
+import { computeGuestStats } from '@/lib/adminStats'
 import {
   downloadCateringPdf,
   downloadGuestsPdf,
@@ -21,9 +21,10 @@ import {
   downloadTablesPdf,
 } from '@/lib/adminPdfs'
 import { cn } from '@/lib/cn'
-import type { GuestRowDb, SongSuggestionRowDb, TableRowDb } from '@/lib/database.types'
+import { sortMenus } from '@/lib/menus'
+import type { GuestRowDb, MenuRowDb, SongSuggestionRowDb, TableRowDb } from '@/lib/database.types'
 
-const { admin, rsvp } = weddingConfig
+const { admin } = weddingConfig
 const copy = admin.dashboard
 
 type PdfKind = 'catering' | 'guests' | 'songs' | 'tables'
@@ -71,19 +72,20 @@ function StatCard({ icon: Icon, label, value, hint, tone = 'neutral' }: StatCard
 
 interface DashboardTabProps {
   guests: GuestRowDb[]
+  menus: MenuRowDb[]
   songs: SongSuggestionRowDb[]
   tables: TableRowDb[]
 }
 
-export function DashboardTab({ guests, songs, tables }: DashboardTabProps) {
-  const stats = useMemo(() => computeGuestStats(guests), [guests])
+export function DashboardTab({ guests, menus, songs, tables }: DashboardTabProps) {
+  const stats = useMemo(() => computeGuestStats(guests, menus), [guests, menus])
   const [busyPdf, setBusyPdf] = useState<PdfKind | null>(null)
   const [pdfError, setPdfError] = useState(false)
 
-  const menuItems = rsvp.form.menuOptions.map((option) => ({
-    id: option.id,
-    label: getMenuLabelById(option.id),
-    value: stats.menuCounts[option.id],
+  const menuItems = sortMenus(menus).map((menu) => ({
+    id: menu.id,
+    label: menu.name,
+    value: stats.menuCounts[menu.id] ?? 0,
   }))
 
   const pdfCards: Array<{
@@ -123,7 +125,7 @@ export function DashboardTab({ guests, songs, tables }: DashboardTabProps) {
     setPdfError(false)
     setBusyPdf(kind)
     try {
-      if (kind === 'catering') await downloadCateringPdf(guests)
+      if (kind === 'catering') await downloadCateringPdf(guests, menus)
       else if (kind === 'guests') await downloadGuestsPdf(guests)
       else if (kind === 'songs') await downloadSongsPdf(songs)
       else await downloadTablesPdf(guests, tables)

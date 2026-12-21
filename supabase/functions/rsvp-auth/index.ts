@@ -18,8 +18,10 @@
  *     La primera vez que un invitado accede, el PIN elegido queda registrado.
  *   Cabecera x-rsvp-token: <token> para las acciones autenticadas.
  *   { "action": "get" } -> 200 { guest }
- *   { "action": "update", "rsvp": { fullName, attending, companions, menuType,
- *     allergies, busOutbound, busReturn, email } } -> 200 { guest }
+ *   { "action": "update", "rsvp": { fullName, attending, companions, menuId,
+ *     allergies, busOutboundId, busReturnId, email } } -> 200 { guest }
+ *     -> 400 invalid_payload | invalid_menu | invalid_bus
+ *     -> 409 bus_full (el autobús ya no tiene plazas para invitado + acompañantes)
  *
  * La funcion usa la clave service_role: los invitados nunca acceden
  * directamente a la tabla guests (RLS solo permite a administradores).
@@ -41,7 +43,7 @@ import {
   verifySessionToken,
 } from '../_shared/rsvp.ts'
 
-const MENU_TYPES = new Set(['adult', 'child', 'vegan', 'gluten_free'])
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 interface GuestRow {
@@ -51,10 +53,10 @@ interface GuestRow {
   email: string | null
   attending: boolean | null
   companions: number
-  menu_type: string | null
+  menu_id: string | null
   allergies: string | null
-  bus_outbound: boolean
-  bus_return: boolean
+  bus_outbound_id: string | null
+  bus_return_id: string | null
   pin_hash: string | null
   pin_failed_attempts: number
   pin_locked_until: string | null
@@ -68,10 +70,10 @@ interface PublicGuest {
   email: string | null
   attending: boolean | null
   companions: number
-  menuType: string | null
+  menuId: string | null
   allergies: string | null
-  busOutbound: boolean
-  busReturn: boolean
+  busOutboundId: string | null
+  busReturnId: string | null
   updatedAt: string
 }
 
@@ -80,10 +82,10 @@ interface UpdateInput {
   email: string | null
   attending: boolean
   companions: number
-  menuType: string | null
+  menuId: string | null
   allergies: string | null
-  busOutbound: boolean
-  busReturn: boolean
+  busOutboundId: string | null
+  busReturnId: string | null
 }
 
 function toPublicGuest(guest: GuestRow): PublicGuest {
@@ -94,12 +96,19 @@ function toPublicGuest(guest: GuestRow): PublicGuest {
     email: guest.email,
     attending: guest.attending,
     companions: guest.companions,
-    menuType: guest.menu_type,
+    menuId: guest.menu_id,
     allergies: guest.allergies,
-    busOutbound: guest.bus_outbound,
-    busReturn: guest.bus_return,
+    busOutboundId: guest.bus_outbound_id,
+    busReturnId: guest.bus_return_id,
     updatedAt: guest.updated_at,
   }
+}
+
+/** null/undefined = sin autobús; UUID valido = cadena; cualquier otra cosa = invalido. */
+function parseOptionalUuid(value: unknown): string | null | undefined {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value !== 'string' || !UUID_PATTERN.test(value)) return undefined
+  return value
 }
 
 function parseUpdateInput(raw: unknown): UpdateInput | null {
@@ -126,10 +135,10 @@ function parseUpdateInput(raw: unknown): UpdateInput | null {
       email,
       attending: false,
       companions: 0,
-      menuType: null,
+      menuId: null,
       allergies: null,
-      busOutbound: false,
-      busReturn: false,
+      busOutboundId: null,
+      busReturnId: null,
     }
   }
 
@@ -143,7 +152,8 @@ function parseUpdateInput(raw: unknown): UpdateInput | null {
     return null
   }
 
-  if (typeof value.menuType !== 'string' || !MENU_TYPES.has(value.menuType)) return null
+  if (typeof value.menuId !== 'string' || !UUID_PATTERN.test(value.menuId)) return null
+  const menuId = value.menuId
 
   let allergies: string | null = null
   if (value.allergies !== undefined && value.allergies !== null) {
@@ -153,17 +163,20 @@ function parseUpdateInput(raw: unknown): UpdateInput | null {
     allergies = trimmed.length > 0 ? trimmed : null
   }
 
-  if (typeof value.busOutbound !== 'boolean' || typeof value.busReturn !== 'boolean') return null
+  const busOutboundId = parseOptionalUuid(value.busOutboundId)
+  if (busOutboundId === undefined) return null
+  const busReturnId = parseOptionalUuid(value.busReturnId)
+  if (busReturnId === undefined) return null
 
   return {
     fullName,
     email,
     attending: true,
     companions,
-    menuType: value.menuType,
+    menuId,
     allergies,
-    busOutbound: value.busOutbound,
-    busReturn: value.busReturn,
+    busOutboundId,
+    busReturnId,
   }
 }
 
@@ -286,7 +299,46 @@ async function authenticate(request: Request): Promise<AuthResult> {
   return { guest: data as GuestRow }
 }
 
+async function checkSelectedBus(
+  busId: string | null,
+  direction: 'outbound' | 'return',
+): Promise<Response | null> {
+  if (!busId) return null
+
+  const { data: bus, error: busError } = await admin!
+    .from('buses')
+    .select('id, direction')
+    .eq('id', busId)
+    .maybeSingle()
+
+  if (busError) {
+    console.error('rsvp-auth: error comprobando el autobus', busError.message)
+    return errorResponse('server_error', 500)
+  }
+  if (!bus || bus.direction !== direction) return errorResponse('invalid_bus', 400)
+  return null
+}
+
 async function handleUpdate(guest: GuestRow, input: UpdateInput): Promise<Response> {
+  if (input.menuId) {
+    const { data: menu, error: menuError } = await admin!
+      .from('menus')
+      .select('id')
+      .eq('id', input.menuId)
+      .maybeSingle()
+
+    if (menuError) {
+      console.error('rsvp-auth: error comprobando el menu', menuError.message)
+      return errorResponse('server_error', 500)
+    }
+    if (!menu) return errorResponse('invalid_menu', 400)
+  }
+
+  const outboundError = await checkSelectedBus(input.busOutboundId, 'outbound')
+  if (outboundError) return outboundError
+  const returnError = await checkSelectedBus(input.busReturnId, 'return')
+  if (returnError) return returnError
+
   const { data, error } = await admin!
     .from('guests')
     .update({
@@ -294,16 +346,19 @@ async function handleUpdate(guest: GuestRow, input: UpdateInput): Promise<Respon
       email: input.email,
       attending: input.attending,
       companions: input.companions,
-      menu_type: input.menuType,
+      menu_id: input.menuId,
       allergies: input.allergies,
-      bus_outbound: input.busOutbound,
-      bus_return: input.busReturn,
+      bus_outbound_id: input.busOutboundId,
+      bus_return_id: input.busReturnId,
     })
     .eq('id', guest.id)
     .select('*')
     .single()
 
   if (error || !data) {
+    const message = error?.message ?? ''
+    if (message.includes('bus_full')) return errorResponse('bus_full', 409)
+    if (message.includes('invalid_bus')) return errorResponse('invalid_bus', 400)
     console.error('rsvp-auth: error actualizando RSVP', error?.message)
     return errorResponse('server_error', 500)
   }

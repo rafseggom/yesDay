@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import {
   Armchair,
+  Bus,
   ExternalLink,
   Images,
   LayoutDashboard,
@@ -8,9 +9,11 @@ import {
   LockKeyhole,
   LogOut,
   Music,
+  Palette,
   RefreshCw,
   SlidersHorizontal,
   Users,
+  UtensilsCrossed,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -19,7 +22,10 @@ import { weddingConfig } from '@/config/weddingConfig'
 import { VIEW_PUBLIC_HREF } from '@/hooks/useAdminEntry'
 import { cn } from '@/lib/cn'
 import type {
+  BusRowDb,
+  DishRowDb,
   GuestRowDb,
+  MenuRowDb,
   SongSuggestionRowDb,
   TableRowDb,
   TimeCapsuleMessageRowDb,
@@ -27,11 +33,14 @@ import type {
 } from '@/lib/database.types'
 import { supabase } from '@/lib/supabase'
 import { isSpotifyCallbackUrl } from '@/lib/spotifyAdmin'
+import { AppearanceTab } from '@/components/admin/AppearanceTab'
+import { BusesTab } from '@/components/admin/BusesTab'
 import { CapsuleTab } from '@/components/admin/CapsuleTab'
 import type { CapsuleState } from '@/components/admin/CapsuleTab'
 import { DashboardTab } from '@/components/admin/DashboardTab'
 import { GalleryTab } from '@/components/admin/GalleryTab'
 import { GuestsTab } from '@/components/admin/GuestsTab'
+import { MenusTab } from '@/components/admin/MenusTab'
 import { SettingsTab } from '@/components/admin/SettingsTab'
 import { SongsTab } from '@/components/admin/SongsTab'
 import { TablesTab } from '@/components/admin/TablesTab'
@@ -41,20 +50,26 @@ const { admin, couple, site, common } = weddingConfig
 type AdminTab =
   | 'dashboard'
   | 'guests'
+  | 'menus'
+  | 'buses'
   | 'tables'
   | 'songs'
   | 'gallery'
   | 'capsule'
   | 'settings'
+  | 'appearance'
 
 const TABS: Array<{ id: AdminTab; label: string; icon: LucideIcon }> = [
   { id: 'dashboard', label: admin.nav.dashboard, icon: LayoutDashboard },
   { id: 'guests', label: admin.nav.guests, icon: Users },
+  { id: 'menus', label: admin.nav.menus, icon: UtensilsCrossed },
+  { id: 'buses', label: admin.nav.buses, icon: Bus },
   { id: 'tables', label: admin.nav.tables, icon: Armchair },
   { id: 'songs', label: admin.nav.songs, icon: Music },
   { id: 'gallery', label: admin.nav.gallery, icon: Images },
   { id: 'capsule', label: admin.nav.capsule, icon: LockKeyhole },
   { id: 'settings', label: admin.nav.settings, icon: SlidersHorizontal },
+  { id: 'appearance', label: admin.nav.appearance, icon: Palette },
 ]
 
 const POLL_INTERVAL_MS = 15_000
@@ -71,6 +86,9 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
   // la pestana Canciones, que canjea el codigo y muestra el estado de la conexion.
   const [tab, setTab] = useState<AdminTab>(() => (isSpotifyCallbackUrl() ? 'songs' : 'dashboard'))
   const [guests, setGuests] = useState<GuestRowDb[]>([])
+  const [menus, setMenus] = useState<MenuRowDb[]>([])
+  const [buses, setBuses] = useState<BusRowDb[]>([])
+  const [dishes, setDishes] = useState<DishRowDb[]>([])
   const [tables, setTables] = useState<TableRowDb[]>([])
   const [songs, setSongs] = useState<SongSuggestionRowDb[]>([])
   const [config, setConfig] = useState<WeddingConfigRowDb | null>(null)
@@ -85,8 +103,31 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
     inFlight.current = true
 
     try {
-      const [guestsResult, tablesResult, songsResult, configResult] = await Promise.all([
+      const [
+        guestsResult,
+        menusResult,
+        busesResult,
+        dishesResult,
+        tablesResult,
+        songsResult,
+        configResult,
+      ] = await Promise.all([
         supabase.from('guests').select('*').order('full_name', { ascending: true }),
+        supabase
+          .from('menus')
+          .select('*')
+          .order('position', { ascending: true })
+          .order('name', { ascending: true }),
+        supabase
+          .from('buses')
+          .select('*')
+          .order('position', { ascending: true })
+          .order('departure_time', { ascending: true }),
+        supabase
+          .from('dishes')
+          .select('*')
+          .order('position', { ascending: true })
+          .order('name', { ascending: true }),
         supabase
           .from('tables')
           .select('*')
@@ -102,6 +143,9 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
 
       if (
         guestsResult.error ||
+        menusResult.error ||
+        busesResult.error ||
+        dishesResult.error ||
         tablesResult.error ||
         songsResult.error ||
         configResult.error ||
@@ -111,6 +155,9 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
       }
 
       setGuests((guestsResult.data ?? []) as GuestRowDb[])
+      setMenus((menusResult.data ?? []) as MenuRowDb[])
+      setBuses((busesResult.data ?? []) as BusRowDb[])
+      setDishes((dishesResult.data ?? []) as DishRowDb[])
       setTables((tablesResult.data ?? []) as TableRowDb[])
       setSongs((songsResult.data ?? []) as SongSuggestionRowDb[])
       setConfig(configResult.data as WeddingConfigRowDb)
@@ -256,7 +303,7 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
             </div>
           </div>
 
-          <nav aria-label={admin.nav.label} className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto pb-3">
+          <nav aria-label={admin.nav.label} className="-mx-1 flex flex-wrap gap-1.5 pb-3">
             {TABS.map((item) => {
               const Icon = item.icon
               const active = tab === item.id
@@ -317,9 +364,18 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
             ) : null}
 
             {tab === 'dashboard' ? (
-              <DashboardTab guests={guests} songs={songs} tables={tables} />
+              <DashboardTab guests={guests} menus={menus} songs={songs} tables={tables} />
             ) : tab === 'guests' ? (
-              <GuestsTab guests={guests} onRefresh={loadCore} />
+              <GuestsTab guests={guests} menus={menus} buses={buses} onRefresh={loadCore} />
+            ) : tab === 'menus' ? (
+              <MenusTab
+                menus={menus}
+                dishes={dishes}
+                guests={guests}
+                onRefresh={loadCore}
+              />
+            ) : tab === 'buses' ? (
+              <BusesTab buses={buses} guests={guests} onRefresh={loadCore} />
             ) : tab === 'tables' ? (
               <TablesTab guests={guests} tables={tables} onRefresh={loadCore} />
             ) : tab === 'songs' ? (
@@ -332,8 +388,10 @@ export function AdminShell({ session, onSignOut }: AdminShellProps) {
                 state={capsule}
                 onLoad={() => void loadCapsule()}
               />
-            ) : (
+            ) : tab === 'settings' ? (
               <SettingsTab config={config} onUpdated={setConfig} />
+            ) : (
+              <AppearanceTab config={config} onUpdated={setConfig} />
             )}
           </>
         ) : null}

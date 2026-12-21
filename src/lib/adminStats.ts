@@ -1,9 +1,7 @@
 import { weddingConfig } from '@/config/weddingConfig'
-import type { MenuId } from '@/config/weddingConfig'
-import type { GuestRowDb } from '@/lib/database.types'
-import { menuIdFromDb } from '@/lib/rsvp'
+import type { GuestRowDb, MenuRowDb } from '@/lib/database.types'
 
-const { admin, rsvp } = weddingConfig
+const { admin } = weddingConfig
 
 export interface GuestStats {
   total: number
@@ -12,8 +10,8 @@ export interface GuestStats {
   declined: number
   /** Personas confirmadas contando invitado + acompanantes. */
   confirmedPeople: number
-  /** Reservas confirmadas por tipo de menu. */
-  menuCounts: Record<MenuId, number>
+  /** Reservas confirmadas por id de menú. */
+  menuCounts: Record<string, number>
   menuUnset: number
   allergiesCount: number
   /** Plazas de autobus: invitado + acompanantes de cada reserva con bus. */
@@ -21,14 +19,17 @@ export interface GuestStats {
   busReturnSeats: number
 }
 
-export function computeGuestStats(guests: GuestRowDb[]): GuestStats {
+export function computeGuestStats(guests: GuestRowDb[], menus: MenuRowDb[]): GuestStats {
+  const menuCounts: Record<string, number> = {}
+  for (const menu of menus) menuCounts[menu.id] = 0
+
   const stats: GuestStats = {
     total: guests.length,
     confirmed: 0,
     pending: 0,
     declined: 0,
     confirmedPeople: 0,
-    menuCounts: { adult: 0, child: 0, vegan: 0, glutenFree: 0 },
+    menuCounts,
     menuUnset: 0,
     allergiesCount: 0,
     busOutboundSeats: 0,
@@ -49,25 +50,19 @@ export function computeGuestStats(guests: GuestRowDb[]): GuestStats {
     const people = 1 + guest.companions
     stats.confirmedPeople += people
 
-    const menu = menuIdFromDb(guest.menu_type)
-    if (menu) stats.menuCounts[menu] += 1
+    if (guest.menu_id && guest.menu_id in menuCounts) stats.menuCounts[guest.menu_id] += 1
     else stats.menuUnset += 1
 
     if (guest.allergies && guest.allergies.trim().length > 0) stats.allergiesCount += 1
-    if (guest.bus_outbound) stats.busOutboundSeats += people
-    if (guest.bus_return) stats.busReturnSeats += people
+    if (guest.bus_outbound_id) stats.busOutboundSeats += people
+    if (guest.bus_return_id) stats.busReturnSeats += people
   }
 
   return stats
 }
 
-/** Etiqueta legible de un menu almacenado en PostgreSQL. */
-export function getMenuLabel(menuType: string | null): string {
-  const menuId = menuIdFromDb(menuType)
+/** Etiqueta legible de un menú a partir de su id (o "Sin menú" si no hay). */
+export function getMenuLabel(menuId: string | null, menus: MenuRowDb[]): string {
   if (!menuId) return admin.pdf.noMenu
-  return rsvp.form.menuOptions.find((option) => option.id === menuId)?.label ?? admin.pdf.noMenu
-}
-
-export function getMenuLabelById(menuId: MenuId): string {
-  return rsvp.form.menuOptions.find((option) => option.id === menuId)?.label ?? admin.pdf.noMenu
+  return menus.find((menu) => menu.id === menuId)?.name ?? admin.pdf.noMenu
 }

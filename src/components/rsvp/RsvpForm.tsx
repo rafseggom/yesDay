@@ -1,9 +1,13 @@
-import { CalendarCheck, Check, CheckCircle2, LoaderCircle } from 'lucide-react'
+import { CalendarCheck, CheckCircle2, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
-import type { MenuId } from '@/config/weddingConfig'
+import type { PublicBus } from '@/lib/buses'
+import { seatsNeeded, stopNames } from '@/lib/buses'
 import { cn } from '@/lib/cn'
+import type { MenuRowDb } from '@/lib/database.types'
+import { formatTemplate } from '@/lib/format'
+import { sortMenus } from '@/lib/menus'
 import { RsvpApiError, rsvpUpdate } from '@/lib/rsvp'
 import type { RsvpGuest } from '@/lib/rsvp'
 
@@ -11,9 +15,18 @@ const { form } = weddingConfig.rsvp
 
 const COMPANION_OPTIONS = Array.from({ length: 11 }, (_, count) => count)
 
+export type MenusStatus = 'loading' | 'ready' | 'error'
+export type BusesStatus = 'loading' | 'ready' | 'error'
+
 interface RsvpFormProps {
   token: string
   guest: RsvpGuest
+  menus: MenuRowDb[]
+  menusStatus: MenusStatus
+  buses: PublicBus[]
+  busesStatus: BusesStatus
+  onRetryMenus: () => void
+  onRetryBuses: () => void
   onSaved: (guest: RsvpGuest) => void
   onSessionExpired: () => void
 }
@@ -61,57 +74,122 @@ function RadioCard({ name, checked, disabled, required, onChange, children }: Ra
   )
 }
 
-interface CheckCardProps {
-  checked: boolean
+interface BusOptionGroupProps {
+  name: string
+  legend: string
+  buses: PublicBus[]
+  value: string | null
+  persistedId: string | null
+  persistedSeats: number
+  neededSeats: number
   disabled: boolean
-  label: string
-  hint: string
-  onChange: () => void
+  onChange: (busId: string | null) => void
 }
 
-function CheckCard({ checked, disabled, label, hint, onChange }: CheckCardProps) {
+function BusOptionGroup({
+  name,
+  legend,
+  buses,
+  value,
+  persistedId,
+  persistedSeats,
+  neededSeats,
+  disabled,
+  onChange,
+}: BusOptionGroupProps) {
   return (
-    <label
-      className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-field border px-4 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold/60',
-        checked
-          ? 'border-accent bg-accent-soft shadow-soft'
-          : 'border-line-strong bg-surface hover:border-accent/60',
-        disabled && 'cursor-not-allowed opacity-60',
-      )}
-    >
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={onChange}
-        className="sr-only"
-      />
-      <span
-        aria-hidden
-        className={cn(
-          'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[0.3rem] border transition-colors',
-          checked ? 'border-accent bg-accent text-on-accent' : 'border-line-strong bg-surface',
-        )}
-      >
-        {checked ? <Check className="size-3" strokeWidth={3} /> : null}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium text-ink">{label}</span>
-        <span className="text-xs font-normal leading-relaxed text-ink-soft">{hint}</span>
-      </span>
-    </label>
+    <fieldset className="min-w-0">
+      <legend className="field-label text-xs">{legend}</legend>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <RadioCard
+          name={name}
+          checked={value === null}
+          disabled={disabled}
+          onChange={() => onChange(null)}
+        >
+          <span className="text-sm font-medium text-ink">{form.busNoneLabel}</span>
+        </RadioCard>
+
+        {buses.map((bus) => {
+          const availableForGuest =
+            bus.seatsLeft + (persistedId === bus.id ? persistedSeats : 0)
+          const enough = availableForGuest >= neededSeats
+          const isOwn = persistedId === bus.id
+
+          let seatsLabel: string
+          if (!enough) {
+            seatsLabel = availableForGuest <= 0 ? form.busFullLabel : form.busNotEnoughLabel
+          } else if (isOwn) {
+            seatsLabel = form.busSeatsOwnLabel
+          } else if (bus.seatsLeft === 1) {
+            seatsLabel = form.busSeatsLeftSingular
+          } else {
+            seatsLabel = formatTemplate(form.busSeatsLeftPlural, { count: bus.seatsLeft })
+          }
+
+          return (
+            <RadioCard
+              key={bus.id}
+              name={name}
+              checked={value === bus.id}
+              disabled={disabled || !enough}
+              onChange={() => onChange(bus.id)}
+            >
+              <span className="flex flex-col gap-1">
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-ink">{bus.name}</span>
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-[0.65rem] font-medium',
+                      !enough
+                        ? 'bg-danger-soft text-danger'
+                        : isOwn
+                          ? 'bg-accent-soft text-accent-strong'
+                          : 'bg-success-soft text-success',
+                    )}
+                  >
+                    {seatsLabel}
+                  </span>
+                </span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
+                  <span className="font-medium text-accent-strong">{bus.departureTime}</span>
+                  <span>
+                    {bus.origin} → {bus.destination}
+                  </span>
+                </span>
+                {bus.stops.length > 0 ? (
+                  <span className="text-xs leading-relaxed text-ink-faint">
+                    {form.busStopsLabel}: {stopNames(bus.stops)}
+                  </span>
+                ) : null}
+              </span>
+            </RadioCard>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }
 
-export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormProps) {
+export function RsvpForm({
+  token,
+  guest,
+  menus,
+  menusStatus,
+  buses,
+  busesStatus,
+  onRetryMenus,
+  onRetryBuses,
+  onSaved,
+  onSessionExpired,
+}: RsvpFormProps) {
   const [fullName, setFullName] = useState(guest.fullName)
   const [attending, setAttending] = useState<boolean | null>(guest.attending)
   const [companions, setCompanions] = useState(guest.companions)
-  const [menuType, setMenuType] = useState<MenuId | null>(guest.menuType)
+  const [menuId, setMenuId] = useState<string | null>(guest.menuId)
   const [allergies, setAllergies] = useState(guest.allergies ?? '')
-  const [busOutbound, setBusOutbound] = useState(guest.busOutbound)
-  const [busReturn, setBusReturn] = useState(guest.busReturn)
+  const [busOutboundId, setBusOutboundId] = useState<string | null>(guest.busOutboundId)
+  const [busReturnId, setBusReturnId] = useState<string | null>(guest.busReturnId)
   const [email, setEmail] = useState(guest.email ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -119,6 +197,34 @@ export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormPr
   const nameRef = useRef<HTMLInputElement>(null)
 
   const going = attending === true
+  const sortedMenus = sortMenus(menus)
+  const menusReady = menusStatus === 'ready' && sortedMenus.length > 0
+  const outboundBuses = buses.filter((bus) => bus.direction === 'outbound')
+  const returnBuses = buses.filter((bus) => bus.direction === 'return')
+  const showBusSection =
+    busesStatus !== 'ready' || outboundBuses.length > 0 || returnBuses.length > 0
+  const neededSeats = seatsNeeded(companions)
+  const persistedSeats = seatsNeeded(guest.companions)
+
+  function handleCompanionsChange(next: number) {
+    setCompanions(next)
+    const seats = seatsNeeded(next)
+
+    if (busOutboundId) {
+      const bus = outboundBuses.find((item) => item.id === busOutboundId)
+      const available =
+        bus ? bus.seatsLeft + (guest.busOutboundId === bus.id ? persistedSeats : 0) : 0
+      if (!bus || available < seats) setBusOutboundId(null)
+    }
+    if (busReturnId) {
+      const bus = returnBuses.find((item) => item.id === busReturnId)
+      const available =
+        bus ? bus.seatsLeft + (guest.busReturnId === bus.id ? persistedSeats : 0) : 0
+      if (!bus || available < seats) setBusReturnId(null)
+    }
+
+    markEdited()
+  }
 
   function markEdited() {
     if (saved) setSaved(false)
@@ -139,6 +245,10 @@ export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormPr
       return
     }
     if (attending === null) return
+    if (attending && !menuId) {
+      setError(form.menuRequiredError)
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -147,25 +257,44 @@ export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormPr
         email,
         attending,
         companions: attending ? companions : 0,
-        menuType: attending ? menuType : null,
+        menuId: attending ? menuId : null,
         allergies: attending ? allergies : '',
-        busOutbound: attending && busOutbound,
-        busReturn: attending && busReturn,
+        busOutboundId: attending ? busOutboundId : null,
+        busReturnId: attending ? busReturnId : null,
       })
 
       setFullName(updated.fullName)
       setAttending(updated.attending)
       setCompanions(updated.companions)
-      setMenuType(updated.menuType)
+      setMenuId(updated.menuId)
       setAllergies(updated.allergies ?? '')
-      setBusOutbound(updated.busOutbound)
-      setBusReturn(updated.busReturn)
+      setBusOutboundId(updated.busOutboundId)
+      setBusReturnId(updated.busReturnId)
       setEmail(updated.email ?? '')
       setSaved(true)
       onSaved(updated)
     } catch (caught) {
       if (caught instanceof RsvpApiError && caught.code === 'session_expired') {
         onSessionExpired()
+        return
+      }
+      if (caught instanceof RsvpApiError && caught.code === 'invalid_menu') {
+        setError(form.menuUnavailableError)
+        onRetryMenus()
+        return
+      }
+      if (caught instanceof RsvpApiError && caught.code === 'bus_full') {
+        setError(form.busFullError)
+        setBusOutboundId(null)
+        setBusReturnId(null)
+        onRetryBuses()
+        return
+      }
+      if (caught instanceof RsvpApiError && caught.code === 'invalid_bus') {
+        setError(form.busInvalidError)
+        setBusOutboundId(null)
+        setBusReturnId(null)
+        onRetryBuses()
         return
       }
       setError(form.errorMessage)
@@ -241,10 +370,7 @@ export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormPr
               className="field-input"
               value={companions}
               disabled={submitting}
-              onChange={(event) => {
-                setCompanions(Number(event.target.value))
-                markEdited()
-              }}
+              onChange={(event) => handleCompanionsChange(Number(event.target.value))}
             >
               {COMPANION_OPTIONS.map((count) => (
                 <option key={count} value={count}>
@@ -257,28 +383,59 @@ export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormPr
 
           <fieldset className="min-w-0">
             <legend className="field-label">{form.menuLabel}</legend>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {form.menuOptions.map((option) => (
-                <RadioCard
-                  key={option.id}
-                  name="menuType"
-                  checked={menuType === option.id}
-                  required
+            {menusStatus === 'loading' ? (
+              <p
+                role="status"
+                className="flex items-center gap-2 rounded-field border border-line bg-bg/60 px-4 py-3 text-sm text-ink-soft"
+              >
+                <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden />
+                {form.menuLoadingLabel}
+              </p>
+            ) : menusStatus === 'error' ? (
+              <div
+                role="alert"
+                className="flex flex-col gap-3 rounded-field border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p className="leading-relaxed">{form.menuErrorLabel}</p>
+                <button
+                  type="button"
+                  className="btn btn-secondary min-h-10 shrink-0 px-4 py-2 text-xs"
+                  onClick={onRetryMenus}
                   disabled={submitting}
-                  onChange={() => {
-                    setMenuType(option.id)
-                    markEdited()
-                  }}
                 >
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium text-ink">{option.label}</span>
-                    <span className="text-xs font-normal leading-relaxed text-ink-soft">
-                      {option.description}
+                  {form.menuRetryLabel}
+                </button>
+              </div>
+            ) : sortedMenus.length === 0 ? (
+              <p className="rounded-field border border-dashed border-line-strong bg-bg/60 px-4 py-3 text-sm leading-relaxed text-ink-soft">
+                {form.menuEmptyLabel}
+              </p>
+            ) : (
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {sortedMenus.map((option) => (
+                  <RadioCard
+                    key={option.id}
+                    name="menuId"
+                    checked={menuId === option.id}
+                    required
+                    disabled={submitting}
+                    onChange={() => {
+                      setMenuId(option.id)
+                      markEdited()
+                    }}
+                  >
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-sm font-medium text-ink">{option.name}</span>
+                      {option.description ? (
+                        <span className="text-xs font-normal leading-relaxed text-ink-soft">
+                          {option.description}
+                        </span>
+                      ) : null}
                     </span>
-                  </span>
-                </RadioCard>
-              ))}
-            </div>
+                  </RadioCard>
+                ))}
+              </div>
+            )}
             <p className="field-hint">{form.menuHint}</p>
           </fieldset>
 
@@ -302,32 +459,71 @@ export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormPr
             />
           </div>
 
-          <fieldset className="min-w-0">
-            <legend className="field-label">{form.busLabel}</legend>
-            <p className="field-hint mt-0 mb-2.5">{form.busHint}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <CheckCard
-                checked={busOutbound}
-                disabled={submitting}
-                label={form.busOutboundLabel}
-                hint={form.busOutboundHint}
-                onChange={() => {
-                  setBusOutbound((value) => !value)
-                  markEdited()
-                }}
-              />
-              <CheckCard
-                checked={busReturn}
-                disabled={submitting}
-                label={form.busReturnLabel}
-                hint={form.busReturnHint}
-                onChange={() => {
-                  setBusReturn((value) => !value)
-                  markEdited()
-                }}
-              />
-            </div>
-          </fieldset>
+          {showBusSection ? (
+            <fieldset className="min-w-0">
+              <legend className="field-label">{form.busLabel}</legend>
+              <p className="field-hint mt-0 mb-2.5">{form.busHint}</p>
+              {busesStatus === 'loading' ? (
+                <p
+                  role="status"
+                  className="flex items-center gap-2 rounded-field border border-line bg-bg/60 px-4 py-3 text-sm text-ink-soft"
+                >
+                  <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden />
+                  {form.busLoadingLabel}
+                </p>
+              ) : busesStatus === 'error' ? (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-3 rounded-field border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <p className="leading-relaxed">{form.busErrorLabel}</p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary min-h-10 shrink-0 px-4 py-2 text-xs"
+                    onClick={onRetryBuses}
+                    disabled={submitting}
+                  >
+                    {form.busRetryLabel}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {outboundBuses.length > 0 ? (
+                    <BusOptionGroup
+                      name="busOutboundId"
+                      legend={form.busOutboundLegend}
+                      buses={outboundBuses}
+                      value={busOutboundId}
+                      persistedId={guest.busOutboundId}
+                      persistedSeats={persistedSeats}
+                      neededSeats={neededSeats}
+                      disabled={submitting}
+                      onChange={(id) => {
+                        setBusOutboundId(id)
+                        markEdited()
+                      }}
+                    />
+                  ) : null}
+                  {returnBuses.length > 0 ? (
+                    <BusOptionGroup
+                      name="busReturnId"
+                      legend={form.busReturnLegend}
+                      buses={returnBuses}
+                      value={busReturnId}
+                      persistedId={guest.busReturnId}
+                      persistedSeats={persistedSeats}
+                      neededSeats={neededSeats}
+                      disabled={submitting}
+                      onChange={(id) => {
+                        setBusReturnId(id)
+                        markEdited()
+                      }}
+                    />
+                  ) : null}
+                </div>
+              )}
+            </fieldset>
+          ) : null}
         </>
       ) : null}
 
@@ -381,7 +577,7 @@ export function RsvpForm({ token, guest, onSaved, onSessionExpired }: RsvpFormPr
       <button
         type="submit"
         className="btn btn-primary min-h-12 w-full"
-        disabled={submitting}
+        disabled={submitting || (going && !menusReady)}
       >
         {submitting ? (
           <LoaderCircle className="size-4 animate-spin" aria-hidden />

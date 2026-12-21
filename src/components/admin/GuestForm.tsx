@@ -2,11 +2,13 @@ import { LoaderCircle, Pencil, Save, UserPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
-import type { MenuId } from '@/config/weddingConfig'
 import { validateGuestForm } from '@/lib/adminGuests'
 import type { GuestAttendanceInput, GuestFormValues } from '@/lib/adminGuests'
+import { sortBusesForDirection } from '@/lib/adminBuses'
+import type { BusRowDb, MenuRowDb } from '@/lib/database.types'
+import { sortMenus } from '@/lib/menus'
 
-const { admin, rsvp } = weddingConfig
+const { admin } = weddingConfig
 const copy = admin.guests.form
 
 const ATTENDANCE_OPTIONS: Array<{ value: GuestAttendanceInput; label: string }> = [
@@ -21,12 +23,21 @@ type SubmitResult = { ok: true } | { ok: false; message: string }
 
 interface GuestFormProps {
   mode: 'create' | 'edit'
+  menus: MenuRowDb[]
+  buses: BusRowDb[]
   initialValues: GuestFormValues
   onSubmit: (values: GuestFormValues) => Promise<SubmitResult>
   onCancel: () => void
 }
 
-export function GuestForm({ mode, initialValues, onSubmit, onCancel }: GuestFormProps) {
+export function GuestForm({
+  mode,
+  menus,
+  buses,
+  initialValues,
+  onSubmit,
+  onCancel,
+}: GuestFormProps) {
   const [values, setValues] = useState<GuestFormValues>(initialValues)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,6 +46,8 @@ export function GuestForm({ mode, initialValues, onSubmit, onCancel }: GuestForm
   const emailRef = useRef<HTMLInputElement>(null)
 
   const going = values.attendance === 'attending'
+  const outboundBuses = sortBusesForDirection(buses, 'outbound')
+  const returnBuses = sortBusesForDirection(buses, 'return')
 
   function update(patch: Partial<GuestFormValues>) {
     setValues((previous) => ({ ...previous, ...patch }))
@@ -198,18 +211,18 @@ export function GuestForm({ mode, initialValues, onSubmit, onCancel }: GuestForm
               </label>
               <select
                 id="admin-guest-menu"
-                name="menuType"
+                name="menuId"
                 className="field-input"
-                value={values.menuType ?? ''}
+                value={values.menuId ?? ''}
                 disabled={submitting}
                 onChange={(event) =>
-                  update({ menuType: event.target.value ? (event.target.value as MenuId) : null })
+                  update({ menuId: event.target.value ? event.target.value : null })
                 }
               >
                 <option value="">{copy.menuNone}</option>
-                {rsvp.form.menuOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
+                {sortMenus(menus).map((menu) => (
+                  <option key={menu.id} value={menu.id}>
+                    {menu.name}
                   </option>
                 ))}
               </select>
@@ -232,31 +245,58 @@ export function GuestForm({ mode, initialValues, onSubmit, onCancel }: GuestForm
               />
             </div>
 
-            <fieldset className="min-w-0 sm:col-span-2">
-              <legend className="field-label">{copy.busLabel}</legend>
-              <div className="flex flex-wrap gap-x-6 gap-y-2.5">
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-accent"
-                    checked={values.busOutbound}
-                    disabled={submitting}
-                    onChange={(event) => update({ busOutbound: event.target.checked })}
-                  />
-                  {copy.busOutboundLabel}
-                </label>
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-accent"
-                    checked={values.busReturn}
-                    disabled={submitting}
-                    onChange={(event) => update({ busReturn: event.target.checked })}
-                  />
-                  {copy.busReturnLabel}
-                </label>
-              </div>
-            </fieldset>
+            {outboundBuses.length > 0 || returnBuses.length > 0 ? (
+              <fieldset className="min-w-0 sm:col-span-2">
+                <legend className="field-label">{copy.busLabel}</legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="admin-guest-bus-outbound" className="field-label text-xs">
+                      {copy.busOutboundLabel}
+                    </label>
+                    <select
+                      id="admin-guest-bus-outbound"
+                      name="busOutboundId"
+                      className="field-input"
+                      value={values.busOutboundId ?? ''}
+                      disabled={submitting || outboundBuses.length === 0}
+                      onChange={(event) =>
+                        update({ busOutboundId: event.target.value || null })
+                      }
+                    >
+                      <option value="">{copy.busNoneLabel}</option>
+                      {outboundBuses.map((bus) => (
+                        <option key={bus.id} value={bus.id}>
+                          {bus.name} · {bus.departure_time}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="admin-guest-bus-return" className="field-label text-xs">
+                      {copy.busReturnLabel}
+                    </label>
+                    <select
+                      id="admin-guest-bus-return"
+                      name="busReturnId"
+                      className="field-input"
+                      value={values.busReturnId ?? ''}
+                      disabled={submitting || returnBuses.length === 0}
+                      onChange={(event) =>
+                        update({ busReturnId: event.target.value || null })
+                      }
+                    >
+                      <option value="">{copy.busNoneLabel}</option>
+                      {returnBuses.map((bus) => (
+                        <option key={bus.id} value={bus.id}>
+                          {bus.name} · {bus.departure_time}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+            ) : null}
           </>
         ) : null}
       </div>

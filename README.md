@@ -2,7 +2,7 @@
 
 Web de boda completa, elegante, minimalista y **mobile-first**, pensada para reutilizarse cambiando únicamente la configuración. Incluye web pública para los invitados y un panel privado instalable como PWA para los novios.
 
-> **Estado:** Fases 1 a 6 completadas: la web de boda está terminada (web pública, RSVP con teléfono + PIN, música y votos, cápsula del tiempo, Modo Día B, buscador de mesa, álbum colaborativo, panel `/admin` con invitados, mesas, PDFs, modos, cápsula y Spotify, Edge Functions y automatizaciones).
+> **Estado:** Fases 1 a 6 completadas y ampliaciones de gestión: la web de boda está terminada (web pública, RSVP con teléfono + PIN, música y votos, cápsula del tiempo, Modo Día B, buscador de mesa, álbum colaborativo, panel `/admin` con invitados, menús, autobuses, mesas, PDFs, modos, aspecto, cápsula y Spotify, Edge Functions y automatizaciones).
 
 ---
 
@@ -63,7 +63,7 @@ src/config/weddingConfig.ts
 ```
 
 - Los novios son **Isabel y Javi** (de momento solo los nombres, sin apellidos). La fecha es el **sábado 4 de septiembre de 2027**; la hora, los lugares, el IBAN y el resto de datos marcados como `PLACEHOLDER` son de ejemplo y deben sustituirse por los reales.
-- El archivo está tipado (`satisfies WeddingConfig`), así que el editor avisa si falta algún campo o si un identificador de menú no es válido.
+- El archivo está tipado (`satisfies WeddingConfig`), así que el editor avisa si falta algún campo o si un código de alérgeno no es válido. Los menús, sus platos y los alérgenos ya no son estáticos: se gestionan desde la pestaña **Menús** del panel y se guardan en `public.menus` y `public.dishes`. Los autobuses viven en `public.buses` y se gestionan desde **Autobuses**; el aspecto (paleta, fuentes y foto de portada) se guarda en `wedding_config.appearance` y se edita desde **Aspecto**.
 - Las fechas se guardan en ISO 8601 con zona horaria (`2027-09-04T18:00:00+02:00`) y se formatean con `Intl` según `site.locale` y `site.timeZone`.
 - La fecha límite de confirmación y el número de días para activar el Modo Día B también viven aquí.
 
@@ -108,11 +108,11 @@ Las imágenes públicas se sirven desde `public/images/`. La foto principal actu
 │  └─ images/                    # Imágenes públicas (placeholder del hero)
 ├─ src/
 │  ├─ components/
-│  │  ├─ admin/                  # Login, AdminShell, Dashboard, Invitados, Mesas, Canciones/Spotify, Álbum, Cápsula, Modos, PDFs
+│  │  ├─ admin/                  # Login, AdminShell, Dashboard, Invitados, Menús/Platos, Autobuses, Mesas, Canciones/Spotify, Álbum, Cápsula, Modos, Aspecto, PDFs
 │  │  ├─ layout/                 # RootLayout, SiteHeader, DayBHeader (Modo Día B), SiteFooter
 │  │  ├─ music/                  # SongSearch, SongList y SongArt
 │  │  ├─ rsvp/                   # RsvpAuthCard y RsvpForm
-│  │  ├─ sections/               # Hero, Dónde y cuándo, Itinerario, RSVP, Música, Cápsula, Buscador de mesa, Álbum, FAQs
+│  │  ├─ sections/               # Hero, Dónde y cuándo, Itinerario, Menú, RSVP, Música, Cápsula, Buscador de mesa, Álbum, FAQs
 │  │  └─ ui/                     # Reveal (framer-motion) y SectionHeading
 │  ├─ config/weddingConfig.ts    # Toda la configuración de la boda (pública y del panel)
 │  ├─ hooks/                     # useCountdown, useDocumentMeta, useIsVisible, usePublicModes y useAdminEntry
@@ -177,11 +177,12 @@ La home (`/`) se compone de secciones independientes en `src/components/sections
 | `HeroSection` | `#inicio` | Nombres, fecha, ciudad, ilustración en arco, cuenta atrás en vivo (`useCountdown`, se detiene al llegar a cero) y CTA que baja suavemente a la confirmación. |
 | `LocationsSection` | `#donde-y-cuando` | Tarjetas de ceremonia y celebración con enlace a Google Maps y botón «Añadir al calendario» que abre `AddToCalendarDialog` con opciones para Google Calendar, Apple Calendar / iPhone y Outlook. |
 | `TimelineSection` | `#itinerario` | Línea de tiempo vertical minimalista con iconos de `lucide-react`. |
-| `RsvpSection` | `#confirmar` | Fecha límite, acceso con teléfono + PIN y formulario de confirmación (asistencia, acompañantes, menú, alergias, autobús y email) con sesión recordada. |
+| `MenuSection` | `#el-menu` | Menús y platos publicados desde el panel. Cada plato muestra iconos de alérgenos (catálogo EU-14) con burbuja accesible al pasar el ratón, enfocar o tocar («Contiene huevo»). Se carga al acercarse la sección con import dinámico de `supabase-js`; tiene estados de carga, error con reintento y menú vacío. |
+| `RsvpSection` | `#confirmar` | Fecha límite, acceso con teléfono + PIN y formulario de confirmación (asistencia, acompañantes, menú dinámico desde `public.menus`, alergias, autobuses dinámicos con plazas libres, email) con sesión recordada. |
 | `MusicSection` | `#musica` | Buscador de Spotify con debounce, añadir canciones sin duplicados, lista ordenada por votos y un voto por dispositivo. |
 | `TimeCapsuleSection` | `#capsula-del-tiempo` | Formulario de nombre + mensaje (máx. 1000) que inserta directamente en `time_capsule_messages` con la clave `anon`. La nota de que solo se leerá tras la boda es destacada. |
 | `GiftSection` | `#regalos` | Sección propia y visible de regalos (también enlazada desde la cabecera y el pie con «Regalos»): tarjeta centrada con el IBAN, botón «Copiar IBAN» (copia sin espacios, con confirmación accesible) y titulares y concepto de la transferencia. |
-| `FaqSection` | `#info-util` | Acordeón con código de vestimenta y horarios de autobús (ida y vuelta). Los datos de regalos viven ahora en `GiftSection`. |
+| `FaqSection` | `#info-util` | Acordeón con código de vestimenta y, solo si hay autobuses publicados, horarios de autobús (ida y vuelta) con paradas y plazas libres. Si no hay autobuses, la pregunta del autobús no se muestra. |
 
 Detalles técnicos:
 
@@ -265,7 +266,7 @@ Storage: bucket público `event-photos` (15 MB máximo por archivo, solo imágen
 npm run test:schema
 ```
 
-Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando los roles, `auth.uid()` y el esquema `storage` de Supabase. Comprueba 57 casos: acceso de `anon` y admin, cápsula del tiempo bloqueada hasta la boda, Modo Día B, canciones y votos, buscador de mesa (incluidos comodines y teléfonos), galería, `spotify_auth` y que el script es idempotente. No sustituye una prueba contra el Supabase real, pero evita regresiones de RLS sin Docker.
+Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando los roles, `auth.uid()` y el esquema `storage` de Supabase. Comprueba 95 casos: acceso de `anon` y admin, menús y platos (CRUD admin, lectura pública, alérgenos válidos, cascada y `set null`), autobuses (CRUD admin, RPC público de plazas libres, aforo con acompañantes y bloqueo de sobreventa, protección de capacidad/trayecto y `set null` al borrar), aspecto (`appearance` legible por anon y editable solo por admin, bucket `site-assets`), cápsula del tiempo bloqueada hasta la boda, Modo Día B, canciones y votos, buscador de mesa (incluidos comodines y teléfonos), galería, `spotify_auth` y que el script es idempotente. No sustituye una prueba contra el Supabase real, pero evita regresiones de RLS sin Docker. Al ejecutar el esquema sobre una base existente, migra `guests.menu_type` a `guests.menu_id` y los antiguos booleanos de autobús a `bus_outbound_id` / `bus_return_id` (descartando esas marcas antiguas porque no indicaban qué autobús concreto eligió el invitado).
 
 ---
 
@@ -289,14 +290,20 @@ Ejecuta `supabase/schema.sql` sobre PGlite (PostgreSQL en WebAssembly) simulando
 | --- | --- |
 | **Resumen** | Contadores en vivo: invitados totales, confirmados (y personas contando acompañantes), pendientes, no asisten, desglose de menús entre confirmados, alergias y plazas de autobús de ida y vuelta (invitado + acompañantes por cada reserva con bus). Incluye las cuatro descargas PDF. |
 | **Invitados** | Buscador por nombre, teléfono o correo y filtros por estado, menú y autobús. Alta, edición, borrado y restablecimiento del PIN. En móvil se muestran tarjetas y en escritorio una tabla. Cada invitado tiene su enlace de **recordatorio por WhatsApp** (`wa.me`, prefijo 34 automático para números de 9 dígitos) con el mensaje pre-rellenado. |
+| **Menús** | Gestión completa de menús y platos sin tocar código: alta, edición, borrado con confirmación y reordenación (flechas arriba/abajo) de menús y de los platos de cada menú. Cada plato admite momento del menú (entrantes, principal, postre...), descripción y checkboxes de alérgenos comunes (EU-14). Los cambios se publican al instante en la web y en la selección de menú del RSVP; al borrar un menú se borran sus platos y los invitados que lo tenían quedan «Sin menú». |
+| **Autobuses** | CRUD de autobuses de ida y vuelta: nombre, origen y destino con buscador de lugares (sugerencias de Photon/OpenStreetMap y botón «Usar mi ubicación»), paradas intermedias como lista de ubicaciones, hora de salida, capacidad y orden. Muestra ocupación y plazas libres por autobús (invitado + acompañantes). Si no hay autobuses, no aparecen en la web pública. No deja bajar la capacidad por debajo de lo ocupado ni cambiar el trayecto si tiene invitados; al borrar un autobús sus invitados quedan sin él. |
 | **Canciones** | Ranking ordenado por votos, borrado con confirmación y descarga del PDF para el DJ. |
 | **Cápsula** | Bloqueada visualmente y sin consultar la base de datos hasta que `wedding_date` ya pasó (además de la protección RLS). Cuando se desbloquea lista los mensajes del más reciente al más antiguo. |
 | **Modos** | Modo Día B en tres estados (`auto` = 7 días antes, `on` forzado, `off` desactivado, con indicador de si está activo ahora mismo), interruptor del buscador de mesa y del álbum de fotos. Muestra la fecha de la boda configurada. |
+| **Aspecto** | Paleta de colores (6 paletas preparadas + 13 colores personalizables), fuentes de títulos (Cormorant Garamond, Playfair Display, Libre Baskerville, Lora y caligráficas Great Vibes, Alex Brush, Allura y Parisienne) y de textos (Jost, Montserrat o Lato), y foto de portada con subida optimizada al bucket `site-assets`, encuadre interactivo (arrastrar la foto dentro del arco y zoom 1x–3x) y vuelta a la ilustración por defecto. Incluye vista previa en vivo y restablecer valores; los cambios se guardan en `wedding_config.appearance` y se aplican a la web pública. |
 
 ### Detalles técnicos
 
 - **Actualización**: carga inicial, botón de actualizar, al recuperar el foco o la visibilidad de la pestaña y sondeo cada 15 s mientras la pestaña está visible. Cada alta, edición, borrado o cambio de modo refresca los datos. No usa websockets para mantener el panel sencillo y compatible con RLS.
 - **Invitados**: el teléfono se guarda solo con dígitos (9 a 15) y el correo en minúsculas. Si el estado no es «Confirmado» se limpian acompañantes, menú, alergias y autobuses. El teléfono duplicado (error `23505`) se muestra como mensaje junto al formulario. Restablecer PIN borra `pin_hash`, `pin_set_at` y los contadores de bloqueo para que el invitado elija uno nuevo en su siguiente acceso.
+- **Menús y platos**: `public.menus` (nombre único sin distinguir mayúsculas, descripción y posición) y `public.dishes` (menú, nombre, descripción, momento del menú, posición y `allergens text[]` con `check` contra los 14 códigos EU-14). RLS permite lectura pública de ambas tablas y escritura solo a administradores; al borrar un menú, sus platos caen en cascada y `guests.menu_id` queda a `null`. Los cambios de orden se guardan como posiciones consecutivas. El formulario de invitados y el RSVP usan `guests.menu_id` (FK), no el antiguo `menu_type`.
+- **Autobuses**: `public.buses` (dirección `outbound`/`return`, nombre único por dirección, `origin`/`destination` con `origin_lat`/`origin_lng` y `destination_lat`/`destination_lng`, `stops jsonb` como array de `{ name, address, lat, lng }`, `departure_time` HH:MM, capacidad y posición) y `guests.bus_outbound_id` / `bus_return_id` (FK `on delete set null`). RLS permite lectura pública de `buses`; la escritura es solo de administradores. La RPC `list_public_buses()` devuelve los autobuses con coordenadas, paradas, `seats_used` y `seats_left` sin exponer datos de invitados. El trigger `enforce_bus_capacity` bloquea la fila del autobús y suma `1 + companions` de los confirmados para impedir sobreventa incluso con reservas simultáneas; `enforce_bus_limits` impide bajar la capacidad por debajo de lo ocupado o cambiar el trayecto con invitados asignados. El antiguo `bus_outbound`/`bus_return` booleano se migra y se elimina; si existían `stops text[]` de la versión anterior se convierten a `jsonb`. Las sugerencias de lugares usan Photon (`photon.komoot.io`, OpenStreetMap) desde el navegador del administrador: no requiere API key ni servicio de pago; el botón «Usar mi ubicación» pide geolocalización al navegador y hace geocodificación inversa; si el administrador escribe a mano, se guarda el texto sin coordenadas.
+- **Aspecto**: `wedding_config.appearance` (JSONB) guarda `palette` (13 tokens), `fonts` (`display` y `sans`), `heroImageUrl`, `heroImagePosition` (`{ x, y }` en porcentaje) y `heroImageZoom` (1–3). La web pública lee ese JSON con `fetch` ligero, aplica variables CSS (`--color-*`, `--font-display`, `--font-sans`) sobre `:root` y las limpia al salir de la portada, de modo que los colores y fuentes cambian sin recompilar. Las fuentes alternativas (incluidas las caligráficas) se sirven empaquetadas con `@fontsource`; con fuentes caligráficas los títulos usan peso normal y sin itálica sintética (`data-display-font="script"`). La foto de portada se comprime en el navegador, se sube al bucket público `site-assets` (lectura pública, escritura solo admin) y el encuadre se ajusta en el panel arrastrando la imagen y con zoom, guardándose como `object-position` + `scale`.
 - **PDFs** (`src/lib/adminPdfs.ts`): se generan en el cliente con `jspdf` + `jspdf-autotable` cargados de forma dinámica al pulsar cada botón (no engordan el bundle inicial ni el precache PWA). Cabecera con los nombres y el nombre del proyecto, pie con fecha de generación y paginación, tablas en verde oliva y filas alternas crema:
   - `boda-isabel-y-javi-catering.pdf`: resumen de comensales y menús + confirmados con personas, menú y alergias destacadas en rojo.
   - `boda-isabel-y-javi-invitados.pdf`: todos los invitados con teléfono, correo, estado, acompañantes y autobuses.
@@ -361,7 +368,7 @@ npx supabase functions deploy spotify-playlist
 | --- | --- | --- | --- |
 | `login` | `{ "action": "login", "phone": "600 111 222", "pin": "1234" }` | `{ token, expiresAt, guest }` | `400 invalid_format`, `401 invalid_credentials`, `429 locked` |
 | `get` | `{ "action": "get" }` + `x-rsvp-token` | `{ guest }` | `401 session_expired` |
-| `update` | `{ "action": "update", "rsvp": { fullName, email, attending, companions, menuType, allergies, busOutbound, busReturn } }` + `x-rsvp-token` | `{ guest }` | `400 invalid_payload`, `401 session_expired` |
+| `update` | `{ "action": "update", "rsvp": { fullName, email, attending, companions, menuId, allergies, busOutboundId, busReturnId } }` + `x-rsvp-token` | `{ guest }` | `400 invalid_payload`, `400 invalid_menu`, `400 invalid_bus`, `409 bus_full`, `401 session_expired` |
 
 Seguridad:
 
@@ -371,7 +378,7 @@ Seguridad:
   `update public.guests set pin_hash = null, pin_failed_attempts = 0, pin_locked_until = null where phone = '34600111222';`
 - **Token de sesión:** `base64url(payload).base64url(HMAC-SHA256)` firmado con `RSVP_SESSION_SECRET`; contiene solo `{ sub, iat, exp }` y caduca a las 24 h por defecto.
 - **Teléfono:** se busca con y sin prefijo `34` para números de 9 dígitos, así funciona tanto si se guardó `600111222` como `34600111222`.
-- **Reglas de `update`:** con `attending: false` se limpian acompañantes, menú, alergias y autobuses; si asiste, el menú es obligatorio y todo se valida antes de escribir. El invitado solo puede modificar la fila cuyo id viaja firmado en el token.
+- **Reglas de `update`:** con `attending: false` se limpian acompañantes, menú, alergias y autobuses; si asiste, `menuId` (UUID de `public.menus`) es obligatorio y se comprueba que el menú existe antes de escribir (`invalid_menu` si ya no está). `busOutboundId` y `busReturnId` son opcionales, pero si vienen deben ser UUID de autobuses del trayecto correcto (`invalid_bus`). Las plazas las valida el trigger de base de datos dentro de la misma transacción: si el autobús se llena entre la lectura y el guardado, la función responde `409 bus_full` sin modificar la fila. El invitado solo puede modificar la fila cuyo id viaja firmado en el token.
 
 ### `spotify-search`
 
@@ -387,7 +394,9 @@ Seguridad:
 
 ### En el frontend
 
-- **RSVP** (`src/lib/rsvp.ts`, `src/components/rsvp/` y `RsvpSection`): acceso con teléfono + PIN, sesión guardada en `localStorage` (`brindis:rsvp-session:v1`) y revalidada con `get` al recargar; errores traducidos desde `weddingConfig.rsvp.auth.errors`; si la sesión caduca mientras guarda, vuelve a la tarjeta de acceso con aviso y hace scroll a la sección. El formulario muestra acompañantes, menú, alergias y autobuses solo si asiste; `glutenFree` se envía como `gluten_free`.
+- **RSVP** (`src/lib/rsvp.ts`, `src/components/rsvp/` y `RsvpSection`): acceso con teléfono + PIN, sesión guardada en `localStorage` (`brindis:rsvp-session:v1`) y revalidada con `get` al recargar; errores traducidos desde `weddingConfig.rsvp.auth.errors`; si la sesión caduca mientras guarda, vuelve a la tarjeta de acceso con aviso y hace scroll a la sección. El formulario carga los menús disponibles desde `public.menus` y los autobuses con plazas libres desde `list_public_buses`; envía `menuId`, `busOutboundId` y `busReturnId`. Muestra acompañantes, menú, alergias y autobuses solo si asiste y bloquea el guardado mientras los menús no estén listos. Si el menú elegido se borró, muestra un aviso y recarga la lista. En autobuses, cada opción indica plazas libres, «Completo» o «No hay plazas suficientes para vuestro grupo» y se deshabilita si no caben el invitado y sus acompañantes; si el servidor responde `bus_full` o `invalid_bus`, limpia la selección, muestra el aviso y recarga plazas. Si no hay autobuses publicados, la sección de autobuses no se muestra.
+- **Menús y alérgenos** (`src/lib/menus.ts`, `src/lib/allergens.ts` y `src/components/menu/`): `fetchPublicMenus` agrupa platos por menú y `AllergenBadge` dibuja un icono de `lucide-react` por alérgeno con una burbuja (`role="tooltip"`) en un portal para que no la recorte ningún `overflow`; se activa con hover de ratón, foco de teclado o toque en móvil y se cierra con `Escape`, blur, scroll o pulsación fuera. El catálogo de 14 alérgenos y sus textos («Contiene huevo», etc.) viven en `weddingConfig.menu.allergens`; los códigos permitidos en PostgreSQL están en el `check` de `public.dishes.allergens`.
+- **Aspecto** (`src/lib/appearance.ts`, `src/context/AppearanceProvider.tsx` y `AppearanceTab`): la portada envuelve la home en `AppearanceProvider`, que lee `wedding_config.appearance` con `fetch` directo y aplica las variables CSS al `documentElement`; al desmontar las restaura. El panel edita una copia local con vista previa (variables CSS aplicadas a un contenedor), presets, selectores de color, fuentes y subida de foto; al guardar actualiza `wedding_config.appearance` y la web lo toma al entrar. Los valores guardados se normalizan (hex válidos, fuentes conocidas, URL `https://` o ruta local) para evitar inyecciones o valores corruptos, y el color de texto sobre el botón principal se calcula por contraste.
 - **Música** (`src/lib/spotify.ts`, `src/lib/music.ts` y `src/components/music/`): la playlist se carga al acercarse la sección (IntersectionObserver + import dinámico de `supabase-js`), la búsqueda tiene debounce de 350 ms y cancela peticiones anteriores; añadir usa `add_song_suggestion` y votar `vote_for_song`. El token de votante y las canciones votadas se guardan en `localStorage`.
 - Las secciones provisionales de la Fase 3 se eliminaron.
 

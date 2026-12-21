@@ -101,6 +101,14 @@ console.log('schema applied')
 // ---------------------------------------------------------------------------
 console.log('== Admin flows ==')
 await asAuthenticated()
+const seededMenus = await q(`select id, name from public.menus order by position`)
+check(
+  'four default menus are seeded',
+  seededMenus.length === 4 &&
+    seededMenus[0].name === 'Menú adulto' &&
+    seededMenus[3].name === 'Menú sin gluten',
+)
+const adultMenuId = seededMenus[0].id
 const table1 = (
   await q(`insert into public.tables (name, shape, capacity, position)
            values ('Mesa 1', 'round', 8, 0) returning id`)
@@ -112,8 +120,8 @@ const table2 = (
 check('admin can create tables', Boolean(table1 && table2))
 
 const elena = (
-  await q(`insert into public.guests (full_name, phone, attending, companions, menu_type, bus_outbound, table_id)
-           values ('Elena García López', '34600111222', true, 1, 'gluten_free', true, '${table1}') returning id`)
+  await q(`insert into public.guests (full_name, phone, attending, companions, menu_id, table_id)
+           values ('Elena García López', '34600111222', true, 1, '${adultMenuId}', '${table1}') returning id`)
 )[0].id
 await q(`insert into public.guests (full_name, phone) values ('Mateo Ruiz Navarro', '34600222333')`)
 await q(`insert into public.guests (full_name, phone, attending) values ('Ana Pérez', '34600333444', true)`)
@@ -145,11 +153,267 @@ await expectError('anon cannot update wedding_config', `update public.wedding_co
 await expectError('anon cannot read spotify_auth', `select * from public.spotify_auth`, /permission denied/i)
 const cfg = await q(`select day_b_override, table_finder_enabled, gallery_enabled from public.wedding_config`)
 check('anon can read public wedding_config', cfg.length === 1 && cfg[0].day_b_override === 'auto')
+const appearanceRow = await q(`select appearance from public.wedding_config where id = 1`)
+check(
+  'anon can read public appearance JSON',
+  appearanceRow.length === 1 && typeof appearanceRow[0].appearance === 'object',
+)
+await expectError(
+  'anon cannot update appearance',
+  `update public.wedding_config set appearance = '{"heroImageUrl":"https://evil.example/x.jpg"}'::jsonb where id = 1`,
+  /permission denied/i,
+)
+const anonMenus = await q(`select id, name from public.menus`)
+check('anon can read public menus', anonMenus.length === 4)
+await expectError(
+  'anon cannot create menus',
+  `insert into public.menus (name) values ('Intruso')`,
+  /permission denied/i,
+)
+await expectError(
+  'anon cannot create dishes',
+  `insert into public.dishes (menu_id, name) values ('${adultMenuId}', 'Intruso')`,
+  /permission denied/i,
+)
+const legacyColumn = await q(
+  `select column_name from information_schema.columns
+   where table_schema = 'public' and table_name = 'guests' and column_name = 'menu_type'`,
+)
+check('legacy guests.menu_type column is gone', legacyColumn.length === 0)
+const legacyBusColumns = await q(
+  `select column_name from information_schema.columns
+   where table_schema = 'public' and table_name = 'guests'
+     and column_name in ('bus_outbound', 'bus_return')`,
+)
+check('legacy guests bus boolean columns are gone', legacyBusColumns.length === 0)
+
+// ---------------------------------------------------------------------------
+// Menus and dishes (admin CRUD, allergens and cascade)
+// ---------------------------------------------------------------------------
+console.log('== Menus and dishes ==')
+await asAuthenticated()
+const lactoseFreeId = (
+  await q(`insert into public.menus (name, description, position)
+           values ('Menú sin lactosa', 'Sin lácteos.', 4) returning id`)
+)[0].id
+check('admin can create a menu', Boolean(lactoseFreeId))
+await q(`insert into public.dishes (menu_id, name, description, category, position, allergens)
+         values ('${lactoseFreeId}', 'Fruta con nueces', 'Fruta de temporada.', 'Postre', 0, array['milk', 'nuts'])`)
+await q(`insert into public.dishes (menu_id, name, position)
+         values ('${lactoseFreeId}', 'Ensalada de la casa', 1)`)
+const dishesForMenu = await q(
+  `select name, allergens, category from public.dishes where menu_id = '${lactoseFreeId}' order by position`,
+)
+check(
+  'admin can create dishes with allergens',
+  dishesForMenu.length === 2 &&
+    dishesForMenu[0].name === 'Fruta con nueces' &&
+    dishesForMenu[0].category === 'Postre' &&
+    dishesForMenu[0].allergens.length === 2 &&
+    dishesForMenu[0].allergens[0] === 'milk' &&
+    dishesForMenu[0].allergens[1] === 'nuts' &&
+    dishesForMenu[1].allergens.length === 0,
+)
+await expectError(
+  'unknown allergen code is rejected',
+  `insert into public.dishes (menu_id, name, allergens)
+   values ('${lactoseFreeId}', 'Plato raro', array['unicornio'])`,
+  /violates check constraint/i,
+)
+await expectError(
+  'null allergen entry is rejected',
+  `insert into public.dishes (menu_id, name, allergens)
+   values ('${lactoseFreeId}', 'Plato raro', array['egg', null]::text[])`,
+  /violates check constraint/i,
+)
+await expectError(
+  'menu names are unique ignoring case and spaces',
+  `insert into public.menus (name) values ('  menú SIN LACTOSA  ')`,
+  /duplicate key|unique/i,
+)
+const houseStarterId = (
+  await q(`insert into public.dishes (menu_id, name, category, position, allergens)
+           values ('${adultMenuId}', 'Entrantes de la casa', 'Entrantes', 0, array['gluten', 'egg'])
+           returning id`)
+)[0].id
+check('admin can add dishes to a seeded menu', Boolean(houseStarterId))
+
+await asAnon()
+check(
+  'anon can read dishes of the public menu',
+  (await q(`select id from public.dishes where menu_id = '${lactoseFreeId}'`)).length === 2,
+)
+await expectError(
+  'anon cannot update menus',
+  `update public.menus set name = 'Cambiado' where id = '${lactoseFreeId}'`,
+  /permission denied/i,
+)
+await expectError(
+  'anon cannot delete dishes',
+  `delete from public.dishes where id = '${houseStarterId}'`,
+  /permission denied/i,
+)
+
+await asAuthenticated()
+await q(`update public.guests set menu_id = '${lactoseFreeId}' where full_name = 'Mateo Ruiz Navarro'`)
+await q(`delete from public.menus where id = '${lactoseFreeId}'`)
+const dishesAfterMenuDelete = await q(
+  `select count(*)::int as c from public.dishes where menu_id = '${lactoseFreeId}'`,
+)
+const mateoMenu = await q(`select menu_id from public.guests where full_name = 'Mateo Ruiz Navarro'`)
+check('deleting a menu cascades its dishes', dishesAfterMenuDelete[0].c === 0)
+check('deleting a menu leaves assigned guests without menu', mateoMenu[0].menu_id === null)
+const dishesAfterDelete = await q(`select id from public.dishes`)
+check('only the untouched dish remains after deleting the menu', dishesAfterDelete.length === 1)
+
+// ---------------------------------------------------------------------------
+// Buses (admin CRUD, public availability RPC and capacity trigger)
+// ---------------------------------------------------------------------------
+console.log('== Buses and capacity ==')
+await asAuthenticated()
+const outboundBusId = (
+  await q(`insert into public.buses (
+             direction, name, origin, origin_lat, origin_lng,
+             destination, destination_lat, destination_lng,
+             stops, departure_time, capacity, position
+           )
+           values (
+             'outbound', 'Primer autobús',
+             'Plaza de España', 37.377, -5.986,
+             'Finca El Olivar', 37.55, -5.8,
+             '[{"name":"Parada A","lat":37.4,"lng":-5.9},{"name":"Parada B","address":null,"lat":null,"lng":null}]'::jsonb,
+             '17:00', 3, 0
+           )
+           returning id`)
+)[0].id
+const returnBusId = (
+  await q(`insert into public.buses (direction, name, origin, destination, departure_time, capacity, position)
+           values ('return', 'Último autobús', 'Finca El Olivar', 'Plaza de España', '03:00', 2, 0)
+           returning id`)
+)[0].id
+check('admin can create outbound and return buses', Boolean(outboundBusId && returnBusId))
+await expectError(
+  'invalid bus direction is rejected',
+  `insert into public.buses (direction, name, origin, destination, departure_time, capacity)
+   values ('ida', 'Bus raro', 'A', 'B', '10:00', 10)`,
+  /violates check constraint/i,
+)
+await expectError(
+  'invalid bus departure time is rejected',
+  `insert into public.buses (direction, name, origin, destination, departure_time, capacity)
+   values ('outbound', 'Bus raro', 'A', 'B', '25:99', 10)`,
+  /violates check constraint/i,
+)
+await expectError(
+  'bus stops must be a JSON array',
+  `insert into public.buses (direction, name, origin, destination, stops, departure_time, capacity)
+   values ('outbound', 'Bus raro', 'A', 'B', '{"name":"No es un array"}'::jsonb, '18:00', 10)`,
+  /violates check constraint/i,
+)
+await expectError(
+  'bus names are unique per direction',
+  `insert into public.buses (direction, name, origin, destination, departure_time, capacity)
+   values ('outbound', '  PRIMER AUTOBÚS ', 'A', 'B', '18:00', 10)`,
+  /duplicate key|unique/i,
+)
+
+await asAnon()
+const busesAnon = await q(`select * from public.list_public_buses()`)
+check(
+  'anon can list public buses with seats left',
+  busesAnon.length === 2 &&
+    busesAnon[0].direction === 'outbound' &&
+    busesAnon[0].seats_used === 0 &&
+    busesAnon[0].seats_left === 3 &&
+    busesAnon[0].origin_lat === 37.377 &&
+    busesAnon[0].origin_lng === -5.986 &&
+    Array.isArray(busesAnon[0].stops) &&
+    busesAnon[0].stops.length === 2 &&
+    busesAnon[0].stops[0].name === 'Parada A' &&
+    busesAnon[1].direction === 'return' &&
+    busesAnon[1].seats_left === 2,
+)
+check(
+  'public bus RPC does not expose guest columns',
+  !('full_name' in busesAnon[0]) && !('phone' in busesAnon[0]),
+)
+await expectError(
+  'anon cannot create buses',
+  `insert into public.buses (direction, name, origin, destination, departure_time, capacity)
+   values ('return', 'Intruso', 'A', 'B', '04:00', 10)`,
+  /permission denied/i,
+)
+
+await asAuthenticated()
+await q(`update public.guests
+         set bus_outbound_id = '${outboundBusId}', bus_return_id = '${returnBusId}'
+         where full_name = 'Elena García López'`)
+await q(`update public.guests set bus_outbound_id = '${outboundBusId}'
+         where full_name = 'Ana Pérez'`)
+await expectError(
+  'bus capacity counts companions and blocks overbooking',
+  `update public.guests
+   set attending = true, companions = 0, bus_outbound_id = '${outboundBusId}'
+   where full_name = 'Mateo Ruiz Navarro'`,
+  /bus_full/,
+)
+await expectError(
+  'assigning a return bus to the outbound leg is rejected',
+  `update public.guests
+   set attending = true, companions = 0, bus_outbound_id = '${returnBusId}'
+   where full_name = 'Mateo Ruiz Navarro'`,
+  /invalid_bus/,
+)
+await expectError(
+  'increasing companions beyond remaining seats is rejected',
+  `update public.guests set companions = 1 where full_name = 'Ana Pérez'`,
+  /bus_full/,
+)
+await q(`update public.guests set companions = 0 where full_name = 'Ana Pérez'`)
+
+await asAnon()
+const busesAfterReservations = await q(`select * from public.list_public_buses() order by direction`)
+const outboundStats = busesAfterReservations.find((bus) => bus.direction === 'outbound')
+const returnStats = busesAfterReservations.find((bus) => bus.direction === 'return')
+check(
+  'public bus RPC reports occupied and free seats',
+  outboundStats.seats_used === 3 &&
+    outboundStats.seats_left === 0 &&
+    returnStats.seats_used === 2 &&
+    returnStats.seats_left === 0,
+)
+
+await asAuthenticated()
+await expectError(
+  'a bus direction cannot change while guests are assigned',
+  `update public.buses set direction = 'return' where id = '${outboundBusId}'`,
+  /bus_in_use/,
+)
+await expectError(
+  'bus capacity cannot drop below occupied seats',
+  `update public.buses set capacity = 2 where id = '${outboundBusId}'`,
+  /capacity_below_used/,
+)
+
+await asAuthenticated()
+await q(`delete from public.buses where id = '${outboundBusId}'`)
+const elenaAfterBusDelete = await q(
+  `select bus_outbound_id, bus_return_id from public.guests where full_name = 'Elena García López'`,
+)
+const busesAfterDelete = await q(`select id, direction from public.buses`)
+check(
+  'deleting a bus leaves assigned guests without that bus',
+  elenaAfterBusDelete[0].bus_outbound_id === null &&
+    elenaAfterBusDelete[0].bus_return_id === returnBusId &&
+    busesAfterDelete.length === 1 &&
+    busesAfterDelete[0].direction === 'return',
+)
 
 // ---------------------------------------------------------------------------
 // Time capsule
 // ---------------------------------------------------------------------------
 console.log('== Time capsule ==')
+await asAnon()
 await q(`insert into public.time_capsule_messages (name, message) values ('Invitada', 'Un brindis por vosotros')`)
 check('anon can insert a time capsule message', true)
 await expectError(
@@ -315,6 +579,33 @@ await expectError(
 )
 
 // ---------------------------------------------------------------------------
+// Appearance and site assets
+// ---------------------------------------------------------------------------
+console.log('== Appearance and site assets ==')
+await asAuthenticated()
+await q(`update public.wedding_config
+         set appearance = '{"heroImageUrl":"https://example.com/hero.jpg","fonts":{"display":"lora","sans":"lato"}}'::jsonb
+         where id = 1`)
+await asAnon()
+const savedAppearance = await q(`select appearance from public.wedding_config where id = 1`)
+check(
+  'admin can update appearance and anon can read it',
+  savedAppearance[0].appearance.heroImageUrl === 'https://example.com/hero.jpg' &&
+    savedAppearance[0].appearance.fonts.display === 'lora',
+)
+await expectError(
+  'anon cannot upload to site-assets bucket',
+  `insert into storage.objects (bucket_id, name) values ('site-assets', 'hero/x.jpg')`,
+  /row-level security/i,
+)
+
+await asAuthenticated()
+await q(`insert into storage.objects (bucket_id, name) values ('site-assets', 'hero/x.jpg')`)
+check('admin can upload to site-assets bucket', true)
+const siteAsset = await q(`select bucket_id, name from storage.objects where bucket_id = 'site-assets'`)
+check('site-assets object is stored', siteAsset.length === 1 && siteAsset[0].name === 'hero/x.jpg')
+
+// ---------------------------------------------------------------------------
 // Spotify tokens and service_role
 // ---------------------------------------------------------------------------
 console.log('== Spotify auth table ==')
@@ -333,7 +624,17 @@ console.log('== Idempotency ==')
 await db.exec(schema)
 const photosAfterRerun = await q(`select count(*)::int as c from public.event_photos`)
 const configAfterRerun = await q(`select count(*)::int as c from public.wedding_config`)
-check('re-running schema.sql succeeds and preserves data', photosAfterRerun[0].c === 1 && configAfterRerun[0].c === 1)
+const menusAfterRerun = await q(`select count(*)::int as c from public.menus`)
+const dishesAfterRerun = await q(`select count(*)::int as c from public.dishes`)
+const busesAfterRerun = await q(`select count(*)::int as c from public.buses`)
+check(
+  're-running schema.sql succeeds and preserves data',
+  photosAfterRerun[0].c === 1 &&
+    configAfterRerun[0].c === 1 &&
+    menusAfterRerun[0].c === 4 &&
+    dishesAfterRerun[0].c === 1 &&
+    busesAfterRerun[0].c === 1,
+)
 
 console.log(`\nResult: ${passed} passed, ${failed} failed`)
 await db.close()

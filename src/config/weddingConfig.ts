@@ -10,7 +10,70 @@
  * sustituirse por los datos reales antes de publicar.
  */
 
-export type MenuId = 'adult' | 'child' | 'vegan' | 'glutenFree'
+export type PaletteColorKey =
+  | 'bg'
+  | 'surface'
+  | 'surfaceMuted'
+  | 'accent'
+  | 'accentStrong'
+  | 'accentSoft'
+  | 'gold'
+  | 'goldSoft'
+  | 'ink'
+  | 'inkSoft'
+  | 'inkFaint'
+  | 'line'
+  | 'lineStrong'
+
+export type ThemePalette = Record<PaletteColorKey, string>
+export type DisplayFontId =
+  | 'cormorant'
+  | 'playfair'
+  | 'libre'
+  | 'lora'
+  | 'great-vibes'
+  | 'alex-brush'
+  | 'allura'
+  | 'parisienne'
+export type SansFontId = 'jost' | 'montserrat' | 'lato'
+
+export interface FontOption<Id extends string = string> {
+  id: Id
+  label: string
+  fontFamily: string
+  /** Fuente caligráfica: los títulos usan peso normal para no deformarla. */
+  script?: boolean
+}
+
+export interface PalettePreset {
+  id: string
+  label: string
+  palette: ThemePalette
+}
+
+export type AllergenCode =
+  | 'gluten'
+  | 'crustaceans'
+  | 'egg'
+  | 'fish'
+  | 'peanuts'
+  | 'soy'
+  | 'milk'
+  | 'nuts'
+  | 'celery'
+  | 'mustard'
+  | 'sesame'
+  | 'sulphites'
+  | 'lupin'
+  | 'molluscs'
+
+export interface AllergenOption {
+  code: AllergenCode
+  /** Nombre corto del alérgeno. */
+  label: string
+  /** Aviso accesible y texto de la burbuja, por ejemplo "Contiene huevo". */
+  warning: string
+}
 
 export type ScheduleIcon =
   | 'ceremony'
@@ -20,6 +83,7 @@ export type ScheduleIcon =
   | 'music'
   | 'bus'
 
+export type BusDirectionKey = 'outbound' | 'return'
 export type QuickLinkId = 'directions' | 'bus' | 'tableFinder' | 'gallery'
 
 export interface SectionCopy {
@@ -53,20 +117,6 @@ export interface TimelineItem {
   title: string
   description: string
   icon: ScheduleIcon
-}
-
-export interface MenuOption {
-  id: MenuId
-  label: string
-  description: string
-}
-
-export interface BusRoute {
-  id: string
-  label: string
-  time: string
-  from: string
-  to: string
 }
 
 export type FaqItem =
@@ -114,6 +164,7 @@ export interface WeddingConfig {
     home: string
     location: string
     timeline: string
+    menu: string
     rsvp: string
     music: string
     timeCapsule: string
@@ -203,15 +254,30 @@ export interface WeddingConfig {
       companionsNone: string
       menuLabel: string
       menuHint: string
-      menuOptions: MenuOption[]
+      menuRequiredError: string
+      menuLoadingLabel: string
+      menuErrorLabel: string
+      menuRetryLabel: string
+      menuEmptyLabel: string
+      menuUnavailableError: string
       allergiesLabel: string
       allergiesPlaceholder: string
       busLabel: string
       busHint: string
-      busOutboundLabel: string
-      busOutboundHint: string
-      busReturnLabel: string
-      busReturnHint: string
+      busLoadingLabel: string
+      busErrorLabel: string
+      busRetryLabel: string
+      busOutboundLegend: string
+      busReturnLegend: string
+      busNoneLabel: string
+      busStopsLabel: string
+      busSeatsOwnLabel: string
+      busSeatsLeftSingular: string
+      busSeatsLeftPlural: string
+      busFullLabel: string
+      busNotEnoughLabel: string
+      busFullError: string
+      busInvalidError: string
       emailLabel: string
       emailOptionalTag: string
       emailPlaceholder: string
@@ -222,6 +288,24 @@ export interface WeddingConfig {
       successMessage: string
       errorMessage: string
     }
+  }
+  menu: {
+    section: SectionCopy
+    loadingLabel: string
+    errorLabel: string
+    retryLabel: string
+    emptyTitle: string
+    emptyMessage: string
+    dishesEmpty: string
+    allergensLabel: string
+    allergensHint: string
+    allergens: AllergenOption[]
+  }
+  appearance: {
+    defaultPalette: ThemePalette
+    palettePresets: PalettePreset[]
+    displayFonts: FontOption<DisplayFontId>[]
+    sansFonts: FontOption<SansFontId>[]
   }
   music: {
     section: SectionCopy
@@ -276,9 +360,15 @@ export interface WeddingConfig {
     intro: string
     outboundTitle: string
     returnTitle: string
-    outbound: BusRoute[]
-    return: BusRoute[]
     note: string
+    stopsLabel: string
+    loadingLabel: string
+    errorLabel: string
+    retryLabel: string
+    seatsLeftSingular: string
+    seatsLeftPlural: string
+    fullLabel: string
+    emptyMessage: string
   }
   bank: {
     section: SectionCopy
@@ -397,11 +487,14 @@ export interface WeddingConfig {
       label: string
       dashboard: string
       guests: string
+      menus: string
+      buses: string
       tables: string
       songs: string
       capsule: string
       gallery: string
       settings: string
+      appearance: string
     }
     states: {
       loading: string
@@ -545,6 +638,7 @@ export interface WeddingConfig {
         allergiesLabel: string
         allergiesPlaceholder: string
         busLabel: string
+        busNoneLabel: string
         busOutboundLabel: string
         busReturnLabel: string
         saveLabel: string
@@ -554,8 +648,196 @@ export interface WeddingConfig {
           phoneInvalid: string
           emailInvalid: string
           duplicatePhone: string
+          busFull: string
+          invalidBus: string
           generic: string
         }
+      }
+    }
+    buses: {
+      title: string
+      description: string
+      addLabel: string
+      emptyTitle: string
+      emptyMessage: string
+      outboundTitle: string
+      returnTitle: string
+      outboundEmpty: string
+      returnEmpty: string
+      editLabel: string
+      deleteLabel: string
+      moveUpLabel: string
+      moveDownLabel: string
+      occupancyLabel: string
+      seatsLeftSingular: string
+      seatsLeftPlural: string
+      seatsFullLabel: string
+      stopsLabel: string
+      noStopsLabel: string
+      deleteConfirm: string
+      createdMessage: string
+      updatedMessage: string
+      deletedMessage: string
+      actionError: string
+      form: {
+        newTitle: string
+        editTitle: string
+        directionLabel: string
+        directionOutbound: string
+        directionReturn: string
+        nameLabel: string
+        namePlaceholder: string
+        originLabel: string
+        originPlaceholder: string
+        destinationLabel: string
+        destinationPlaceholder: string
+        stopsLabel: string
+        stopsPlaceholder: string
+        stopsHint: string
+        departureTimeLabel: string
+        capacityLabel: string
+        capacityHint: string
+        saveLabel: string
+        savingLabel: string
+        errors: {
+          nameRequired: string
+          nameDuplicate: string
+          originRequired: string
+          destinationRequired: string
+          stopsTooLong: string
+          departureTimeInvalid: string
+          capacityInvalid: string
+          capacityBelowUsed: string
+          directionInUse: string
+          generic: string
+        }
+      }
+      location: {
+        searchingLabel: string
+        noResultsLabel: string
+        searchErrorLabel: string
+        suggestionsLabel: string
+        useMyLocationLabel: string
+        locatingLabel: string
+        geoErrorLabel: string
+        openInMapsLabel: string
+        stopLabel: string
+        addStopLabel: string
+        removeStopLabel: string
+      }
+    }
+    appearance: {
+      title: string
+      description: string
+      paletteTitle: string
+      paletteDescription: string
+      presetsLabel: string
+      colorsTitle: string
+      colorsDescription: string
+      colorLabels: Record<PaletteColorKey, string>
+      fontsTitle: string
+      fontsDescription: string
+      displayFontLabel: string
+      sansFontLabel: string
+      fontSampleLabel: string
+      heroTitle: string
+      heroDescription: string
+      heroCurrentLabel: string
+      heroDefaultLabel: string
+      heroUploadLabel: string
+      heroUploadingLabel: string
+      heroRemoveLabel: string
+      heroHint: string
+      heroUploadError: string
+      heroUploadTooBig: string
+      heroUploadInvalidType: string
+      heroAdjustTitle: string
+      heroAdjustHint: string
+      heroZoomLabel: string
+      heroResetAdjustLabel: string
+      previewTitle: string
+      previewDescription: string
+      previewEyebrow: string
+      previewHeadline: string
+      previewLead: string
+      previewCta: string
+      previewSecondaryCta: string
+      previewCardTitle: string
+      previewCardBody: string
+      previewPaletteLabel: string
+      saveLabel: string
+      savingLabel: string
+      resetLabel: string
+      savedMessage: string
+      errorMessage: string
+      resetHint: string
+    }
+    menus: {
+      title: string
+      description: string
+      addMenuLabel: string
+      emptyTitle: string
+      emptyMessage: string
+      noDishes: string
+      addDishLabel: string
+      editMenuLabel: string
+      deleteMenuLabel: string
+      editDishLabel: string
+      deleteDishLabel: string
+      moveUpLabel: string
+      moveDownLabel: string
+      dishCountSingular: string
+      dishCountPlural: string
+      menuGuestCountSingular: string
+      menuGuestCountPlural: string
+      deleteMenuConfirm: string
+      deleteMenuWithGuestsConfirm: string
+      deleteDishConfirm: string
+      createdMenuMessage: string
+      updatedMenuMessage: string
+      deletedMenuMessage: string
+      createdDishMessage: string
+      updatedDishMessage: string
+      deletedDishMessage: string
+      actionError: string
+      categorySuggestions: string[]
+      menuForm: {
+        newTitle: string
+        editTitle: string
+        nameLabel: string
+        namePlaceholder: string
+        descriptionLabel: string
+        descriptionPlaceholder: string
+        saveLabel: string
+        savingLabel: string
+      }
+      dishForm: {
+        newTitle: string
+        editTitle: string
+        menuLabel: string
+        menuPlaceholder: string
+        nameLabel: string
+        namePlaceholder: string
+        categoryLabel: string
+        categoryPlaceholder: string
+        categoryHint: string
+        descriptionLabel: string
+        descriptionPlaceholder: string
+        allergensLabel: string
+        allergensHint: string
+        saveLabel: string
+        savingLabel: string
+      }
+      errors: {
+        menuNameRequired: string
+        menuNameDuplicate: string
+        menuDescriptionTooLong: string
+        dishNameRequired: string
+        dishCategoryTooLong: string
+        dishDescriptionTooLong: string
+        dishMenuRequired: string
+        dishAllergenInvalid: string
+        generic: string
       }
     }
     songs: {
@@ -776,6 +1058,7 @@ export const weddingConfig = {
     home: 'Inicio',
     location: 'Dónde y cuándo',
     timeline: 'Itinerario',
+    menu: 'Menú',
     rsvp: 'Confirmar',
     music: 'Música',
     timeCapsule: 'Cápsula',
@@ -950,36 +1233,34 @@ export const weddingConfig = {
       companionsNone: 'Sin acompañantes',
       menuLabel: 'Menú',
       menuHint: 'Elige la opción que mejor se adapte a ti.',
-      menuOptions: [
-        {
-          id: 'adult',
-          label: 'Menú adulto',
-          description: 'Entrantes, plato principal y postre.',
-        },
-        {
-          id: 'child',
-          label: 'Menú infantil',
-          description: 'Para los más pequeños.',
-        },
-        {
-          id: 'vegan',
-          label: 'Menú vegano',
-          description: 'Sin ingredientes de origen animal.',
-        },
-        {
-          id: 'glutenFree',
-          label: 'Menú sin gluten',
-          description: 'Apto para celíacos.',
-        },
-      ],
+      menuRequiredError: 'Elige un menú antes de guardar.',
+      menuLoadingLabel: 'Cargando menús...',
+      menuErrorLabel: 'No se pudieron cargar los menús. Inténtalo de nuevo.',
+      menuRetryLabel: 'Reintentar',
+      menuEmptyLabel: 'Todavía no hay menús disponibles. Inténtalo de nuevo más tarde.',
+      menuUnavailableError:
+        'El menú que habías elegido ya no está disponible. Selecciona otro y vuelve a guardar.',
       allergiesLabel: 'Alergias o intolerancias',
       allergiesPlaceholder: 'Cuéntanos si hay algo que debamos saber (opcional)',
       busLabel: 'Autobús',
-      busHint: 'Habrá autobuses entre el centro y la finca. Marca lo que necesites.',
-      busOutboundLabel: 'Autobús de ida',
-      busOutboundHint: 'Ida a la celebración.',
-      busReturnLabel: 'Autobús de vuelta',
-      busReturnHint: 'Vuelta al centro al terminar la fiesta.',
+      busHint:
+        'Si quieres venir en autobús, elige el de ida y el de vuelta que prefieras. Verás las plazas libres de cada uno.',
+      busLoadingLabel: 'Cargando autobuses...',
+      busErrorLabel: 'No se pudieron cargar los autobuses. Puedes guardar sin autobús o reintentar.',
+      busRetryLabel: 'Reintentar',
+      busOutboundLegend: 'Autobús de ida',
+      busReturnLegend: 'Autobús de vuelta',
+      busNoneLabel: 'No necesito autobús',
+      busStopsLabel: 'Paradas',
+      busSeatsOwnLabel: 'Tu plaza ya está reservada',
+      busSeatsLeftSingular: 'Queda 1 plaza',
+      busSeatsLeftPlural: 'Quedan {count} plazas',
+      busFullLabel: 'Completo',
+      busNotEnoughLabel: 'No hay plazas suficientes para vuestro grupo',
+      busFullError:
+        'El autobús seleccionado ya no tiene plazas suficientes. Hemos actualizado las plazas disponibles: elige otro autobús o inténtalo de nuevo.',
+      busInvalidError:
+        'El autobús seleccionado ya no está disponible. Hemos actualizado la lista: elige otro autobús.',
       emailLabel: 'Correo electrónico',
       emailOptionalTag: 'opcional',
       emailPlaceholder: 'tucorreo@ejemplo.com',
@@ -991,6 +1272,235 @@ export const weddingConfig = {
         'Gracias por responder. Puedes volver a entrar cuando quieras para cambiar tus datos.',
       errorMessage: 'No hemos podido guardar tu confirmación. Inténtalo de nuevo.',
     },
+  },
+  menu: {
+    section: {
+      eyebrow: 'Menú',
+      title: 'Lo que vamos a comer',
+      description:
+        'Estos son los menús que hemos preparado con todo el cariño. Revisa los platos y los alérgenos antes de elegir el tuyo.',
+    },
+    loadingLabel: 'Cargando el menú...',
+    errorLabel: 'No se pudo cargar el menú. Inténtalo de nuevo.',
+    retryLabel: 'Reintentar',
+    emptyTitle: 'Menú en preparación',
+    emptyMessage: 'Estamos ultimando los detalles. Vuelve a consultarlo dentro de unos días.',
+    dishesEmpty: 'Los platos de este menú se publicarán muy pronto.',
+    allergensLabel: 'Alérgenos',
+    allergensHint:
+      'Pasa el cursor o toca los iconos de cada plato para ver qué alérgeno contiene.',
+    allergens: [
+      { code: 'gluten', label: 'Gluten', warning: 'Contiene gluten' },
+      { code: 'crustaceans', label: 'Crustáceos', warning: 'Contiene crustáceos' },
+      { code: 'egg', label: 'Huevo', warning: 'Contiene huevo' },
+      { code: 'fish', label: 'Pescado', warning: 'Contiene pescado' },
+      { code: 'peanuts', label: 'Cacahuetes', warning: 'Contiene cacahuetes' },
+      { code: 'soy', label: 'Soja', warning: 'Contiene soja' },
+      { code: 'milk', label: 'Lácteos', warning: 'Contiene lácteos' },
+      { code: 'nuts', label: 'Frutos secos', warning: 'Contiene frutos secos' },
+      { code: 'celery', label: 'Apio', warning: 'Contiene apio' },
+      { code: 'mustard', label: 'Mostaza', warning: 'Contiene mostaza' },
+      { code: 'sesame', label: 'Sésamo', warning: 'Contiene sésamo' },
+      { code: 'sulphites', label: 'Sulfitos', warning: 'Contiene sulfitos' },
+      { code: 'lupin', label: 'Altramuces', warning: 'Contiene altramuces' },
+      { code: 'molluscs', label: 'Moluscos', warning: 'Contiene moluscos' },
+    ],
+  },
+  appearance: {
+    defaultPalette: {
+      bg: '#faf7f2',
+      surface: '#fffdf9',
+      surfaceMuted: '#f3eee6',
+      accent: '#6f7f63',
+      accentStrong: '#56664c',
+      accentSoft: '#e9eee4',
+      gold: '#b4955a',
+      goldSoft: '#f1e8d6',
+      ink: '#2b2a27',
+      inkSoft: '#6c675f',
+      inkFaint: '#9a9489',
+      line: '#e5ded2',
+      lineStrong: '#d3cabb',
+    },
+    palettePresets: [
+      {
+        id: 'oliva',
+        label: 'Oliva y crema',
+        palette: {
+          bg: '#faf7f2',
+          surface: '#fffdf9',
+          surfaceMuted: '#f3eee6',
+          accent: '#6f7f63',
+          accentStrong: '#56664c',
+          accentSoft: '#e9eee4',
+          gold: '#b4955a',
+          goldSoft: '#f1e8d6',
+          ink: '#2b2a27',
+          inkSoft: '#6c675f',
+          inkFaint: '#9a9489',
+          line: '#e5ded2',
+          lineStrong: '#d3cabb',
+        },
+      },
+      {
+        id: 'burdeos',
+        label: 'Burdeos y marfil',
+        palette: {
+          bg: '#fbf6f3',
+          surface: '#fffbf8',
+          surfaceMuted: '#f4e9e3',
+          accent: '#8c3b44',
+          accentStrong: '#6f2b33',
+          accentSoft: '#f2dfe1',
+          gold: '#b08a5a',
+          goldSoft: '#f2e7d7',
+          ink: '#2d2524',
+          inkSoft: '#6d5c59',
+          inkFaint: '#9c8a86',
+          line: '#eadcd7',
+          lineStrong: '#d9c5bf',
+        },
+      },
+      {
+        id: 'noche',
+        label: 'Azul noche y arena',
+        palette: {
+          bg: '#f7f6f2',
+          surface: '#fffefa',
+          surfaceMuted: '#ecebe4',
+          accent: '#3f5b73',
+          accentStrong: '#2c4357',
+          accentSoft: '#e1e9f0',
+          gold: '#b6995e',
+          goldSoft: '#f0e8d8',
+          ink: '#23282d',
+          inkSoft: '#5c6570',
+          inkFaint: '#929aa3',
+          line: '#dfe2e3',
+          lineStrong: '#c8ced2',
+        },
+      },
+      {
+        id: 'bosque',
+        label: 'Verde bosque y lino',
+        palette: {
+          bg: '#f7f5ef',
+          surface: '#fffdf7',
+          surfaceMuted: '#edeae0',
+          accent: '#3f6b4f',
+          accentStrong: '#2e523b',
+          accentSoft: '#e0ede4',
+          gold: '#b39255',
+          goldSoft: '#f0e6d2',
+          ink: '#252a25',
+          inkSoft: '#5f685f',
+          inkFaint: '#949b92',
+          line: '#dfe0d6',
+          lineStrong: '#c9ccbf',
+        },
+      },
+      {
+        id: 'terracota',
+        label: 'Terracota y arena',
+        palette: {
+          bg: '#fbf5ee',
+          surface: '#fffcf7',
+          surfaceMuted: '#f4e9dd',
+          accent: '#b0603f',
+          accentStrong: '#8c482d',
+          accentSoft: '#f6e2d7',
+          gold: '#b88a4a',
+          goldSoft: '#f3e6d1',
+          ink: '#2e2622',
+          inkSoft: '#6e5e55',
+          inkFaint: '#a08f84',
+          line: '#eadccf',
+          lineStrong: '#d8c3b2',
+        },
+      },
+      {
+        id: 'lavanda',
+        label: 'Lavanda y lino',
+        palette: {
+          bg: '#f8f6fa',
+          surface: '#fffcfd',
+          surfaceMuted: '#eeeaf2',
+          accent: '#74618a',
+          accentStrong: '#5a4a6d',
+          accentSoft: '#e9e2f1',
+          gold: '#b08f63',
+          goldSoft: '#f1e8da',
+          ink: '#29252e',
+          inkSoft: '#645d6c',
+          inkFaint: '#98919f',
+          line: '#e4dfe8',
+          lineStrong: '#d1c9d8',
+        },
+      },
+    ],
+    displayFonts: [
+      {
+        id: 'cormorant',
+        label: 'Cormorant Garamond',
+        fontFamily: "'Cormorant Garamond', 'Iowan Old Style', Georgia, serif",
+      },
+      {
+        id: 'playfair',
+        label: 'Playfair Display',
+        fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif",
+      },
+      {
+        id: 'libre',
+        label: 'Libre Baskerville',
+        fontFamily: "'Libre Baskerville', Georgia, serif",
+      },
+      {
+        id: 'lora',
+        label: 'Lora',
+        fontFamily: "'Lora', Georgia, serif",
+      },
+      {
+        id: 'great-vibes',
+        label: 'Great Vibes (caligráfica)',
+        fontFamily: "'Great Vibes', 'Cormorant Garamond', cursive",
+        script: true,
+      },
+      {
+        id: 'alex-brush',
+        label: 'Alex Brush (caligráfica)',
+        fontFamily: "'Alex Brush', 'Cormorant Garamond', cursive",
+        script: true,
+      },
+      {
+        id: 'allura',
+        label: 'Allura (caligráfica)',
+        fontFamily: "'Allura', 'Cormorant Garamond', cursive",
+        script: true,
+      },
+      {
+        id: 'parisienne',
+        label: 'Parisienne (caligráfica)',
+        fontFamily: "'Parisienne', 'Cormorant Garamond', cursive",
+        script: true,
+      },
+    ],
+    sansFonts: [
+      {
+        id: 'jost',
+        label: 'Jost',
+        fontFamily: "'Jost', ui-sans-serif, system-ui, sans-serif",
+      },
+      {
+        id: 'montserrat',
+        label: 'Montserrat',
+        fontFamily: "'Montserrat', ui-sans-serif, system-ui, sans-serif",
+      },
+      {
+        id: 'lato',
+        label: 'Lato',
+        fontFamily: "'Lato', ui-sans-serif, system-ui, sans-serif",
+      },
+    ],
   },
   music: {
     section: {
@@ -1070,45 +1580,21 @@ export const weddingConfig = {
       },
     ],
   },
-  // PLACEHOLDER: horarios y paradas de autobús de ejemplo.
+  // Los autobuses y sus rutas se gestionan desde la pestaña Autobuses.
   bus: {
     intro:
       'Habrá servicio de autobús gratuito entre el centro de la ciudad y la finca. Al confirmar tu asistencia podrás elegir la ida y la vuelta por separado.',
     outboundTitle: 'Ida',
     returnTitle: 'Vuelta',
-    outbound: [
-      {
-        id: 'outbound-1',
-        label: 'Primer autobús',
-        time: '17:00',
-        from: 'Plaza de España (parada principal)',
-        to: 'Finca El Olivar',
-      },
-      {
-        id: 'outbound-2',
-        label: 'Segundo autobús',
-        time: '19:00',
-        from: 'Plaza de España (parada principal)',
-        to: 'Finca El Olivar',
-      },
-    ],
-    return: [
-      {
-        id: 'return-1',
-        label: 'Primer autobús',
-        time: '01:00',
-        from: 'Finca El Olivar',
-        to: 'Plaza de España (parada principal)',
-      },
-      {
-        id: 'return-2',
-        label: 'Último autobús',
-        time: '03:00',
-        from: 'Finca El Olivar',
-        to: 'Plaza de España (parada principal)',
-      },
-    ],
     note: 'Los autobuses saldrán puntuales. Los horarios son orientativos y pueden ajustarse.',
+    stopsLabel: 'Paradas',
+    loadingLabel: 'Cargando los autobuses...',
+    errorLabel: 'No se pudieron cargar los autobuses. Inténtalo de nuevo.',
+    retryLabel: 'Reintentar',
+    seatsLeftSingular: 'Queda 1 plaza',
+    seatsLeftPlural: 'Quedan {count} plazas',
+    fullLabel: 'Completo',
+    emptyMessage: 'Todavía no hay autobuses publicados.',
   },
   // PLACEHOLDER: datos bancarios de ejemplo. El IBAN no es real.
   bank: {
@@ -1275,11 +1761,14 @@ export const weddingConfig = {
       label: 'Secciones del panel',
       dashboard: 'Resumen',
       guests: 'Invitados',
+      menus: 'Menús',
+      buses: 'Autobuses',
       tables: 'Mesas',
       songs: 'Canciones',
       capsule: 'Cápsula',
       gallery: 'Álbum',
       settings: 'Modos',
+      appearance: 'Aspecto',
     },
     states: {
       loading: 'Cargando el panel...',
@@ -1426,6 +1915,7 @@ export const weddingConfig = {
         allergiesLabel: 'Alergias o intolerancias',
         allergiesPlaceholder: 'Opcional',
         busLabel: 'Autobús',
+        busNoneLabel: 'Sin autobús',
         busOutboundLabel: 'Bus de ida',
         busReturnLabel: 'Bus de vuelta',
         saveLabel: 'Guardar invitado',
@@ -1435,8 +1925,225 @@ export const weddingConfig = {
           phoneInvalid: 'Introduce un teléfono válido (de 9 a 15 dígitos).',
           emailInvalid: 'El correo electrónico no es válido.',
           duplicatePhone: 'Ya existe un invitado con ese teléfono.',
+          busFull: 'El autobús seleccionado no tiene plazas suficientes para este invitado y sus acompañantes.',
+          invalidBus: 'El autobús seleccionado no es válido para ese trayecto.',
           generic: 'No se pudo guardar el invitado. Inténtalo de nuevo.',
         },
+      },
+    },
+    buses: {
+      title: 'Autobuses',
+      description:
+        'Gestiona los autobuses de ida y vuelta, sus paradas, horarios y plazas. Si no creas ninguno, no se mostrarán a los invitados.',
+      addLabel: 'Añadir autobús',
+      emptyTitle: 'Todavía no hay autobuses',
+      emptyMessage:
+        'Crea un autobús de ida o de vuelta y aparecerá en la web para que los invitados puedan elegirlo.',
+      outboundTitle: 'Autobuses de ida',
+      returnTitle: 'Autobuses de vuelta',
+      outboundEmpty: 'No hay autobuses de ida.',
+      returnEmpty: 'No hay autobuses de vuelta.',
+      editLabel: 'Editar autobús',
+      deleteLabel: 'Eliminar autobús',
+      moveUpLabel: 'Mover hacia arriba',
+      moveDownLabel: 'Mover hacia abajo',
+      occupancyLabel: '{used} de {capacity} plazas ocupadas',
+      seatsLeftSingular: 'Queda 1 plaza libre',
+      seatsLeftPlural: 'Quedan {count} plazas libres',
+      seatsFullLabel: 'Completo',
+      stopsLabel: 'Paradas',
+      noStopsLabel: 'Sin paradas intermedias',
+      deleteConfirm:
+        '¿Eliminar «{nombre}»? Los invitados que lo tuvieran seleccionado se quedarán sin este autobús.',
+      createdMessage: 'Autobús añadido.',
+      updatedMessage: 'Autobús actualizado.',
+      deletedMessage: 'Autobús eliminado.',
+      actionError: 'No se pudo completar la acción. Inténtalo de nuevo.',
+      form: {
+        newTitle: 'Nuevo autobús',
+        editTitle: 'Editar autobús',
+        directionLabel: 'Trayecto',
+        directionOutbound: 'Ida',
+        directionReturn: 'Vuelta',
+        nameLabel: 'Nombre del autobús',
+        namePlaceholder: 'Por ejemplo, Primer autobús',
+        originLabel: 'Sale de',
+        originPlaceholder: 'Por ejemplo, Plaza de España',
+        destinationLabel: 'Llega a',
+        destinationPlaceholder: 'Por ejemplo, Finca El Olivar',
+        stopsLabel: 'Paradas intermedias',
+        stopsPlaceholder: 'Busca una ubicación o escribe la dirección',
+        stopsHint: 'Opcional. Añade tantas paradas como necesites; puedes buscarlas o escribir la dirección a mano.',
+        departureTimeLabel: 'Hora de salida',
+        capacityLabel: 'Capacidad (plazas)',
+        capacityHint: 'Número máximo de plazas, contando invitados y acompañantes.',
+        saveLabel: 'Guardar autobús',
+        savingLabel: 'Guardando...',
+        errors: {
+          nameRequired: 'Escribe un nombre para el autobús.',
+          nameDuplicate: 'Ya existe un autobús con ese nombre en ese trayecto.',
+          originRequired: 'Indica de dónde sale el autobús.',
+          destinationRequired: 'Indica a dónde llega el autobús.',
+          stopsTooLong: 'Cada parada puede tener como máximo 160 caracteres.',
+          departureTimeInvalid: 'Indica una hora de salida válida (HH:MM).',
+          capacityInvalid: 'La capacidad debe ser un número entre 1 y 300.',
+          capacityBelowUsed:
+            'La capacidad no puede ser menor que las plazas ya ocupadas por invitados confirmados.',
+          directionInUse:
+            'No se puede cambiar el trayecto de un autobús que ya tiene invitados asignados.',
+          generic: 'No se pudo guardar el autobús. Inténtalo de nuevo.',
+        },
+      },
+      location: {
+        searchingLabel: 'Buscando ubicaciones...',
+        noResultsLabel: 'Sin sugerencias. Puedes escribir la dirección a mano.',
+        searchErrorLabel: 'No se pudo buscar ahora mismo. Puedes escribir la dirección a mano.',
+        suggestionsLabel: 'Sugerencias de ubicación',
+        useMyLocationLabel: 'Usar mi ubicación',
+        locatingLabel: 'Localizando...',
+        geoErrorLabel:
+          'No se pudo obtener tu ubicación. Revisa los permisos del navegador o escribe la dirección.',
+        openInMapsLabel: 'Ver en Google Maps',
+        stopLabel: 'Parada {numero}',
+        addStopLabel: 'Añadir parada',
+        removeStopLabel: 'Quitar parada',
+      },
+    },
+    appearance: {
+      title: 'Aspecto de la web',
+      description:
+        'Personaliza los colores, las fuentes y la foto de portada de la web pública. Verás los cambios en la vista previa antes de guardarlos.',
+      paletteTitle: 'Paleta de colores',
+      paletteDescription:
+        'Elige una paleta preparada o ajusta cada color a tu gusto. Los cambios se aplican a toda la web pública.',
+      presetsLabel: 'Paletas preparadas',
+      colorsTitle: 'Colores personalizados',
+      colorsDescription: 'Pulsa cada muestra para abrir el selector de color.',
+      colorLabels: {
+        bg: 'Fondo',
+        surface: 'Tarjetas',
+        surfaceMuted: 'Fondo suave',
+        accent: 'Color principal',
+        accentStrong: 'Principal oscuro',
+        accentSoft: 'Principal suave',
+        gold: 'Dorado',
+        goldSoft: 'Dorado suave',
+        ink: 'Texto',
+        inkSoft: 'Texto suave',
+        inkFaint: 'Texto tenue',
+        line: 'Bordes',
+        lineStrong: 'Bordes fuertes',
+      },
+      fontsTitle: 'Tipografías',
+      fontsDescription:
+        'Elige la fuente de los títulos y de los textos. Las muestras se actualizan al instante.',
+      displayFontLabel: 'Fuente de títulos',
+      sansFontLabel: 'Fuente de textos',
+      fontSampleLabel: 'Así se verán los textos y los títulos de la web',
+      heroTitle: 'Foto de portada',
+      heroDescription:
+        'La foto se muestra en vertical y se recorta en arco, así que conviene que sea un poco más alta que ancha y que las caras queden cerca del centro.',
+      heroCurrentLabel: 'Foto actual',
+      heroDefaultLabel: 'Ilustración por defecto',
+      heroUploadLabel: 'Subir nueva foto',
+      heroUploadingLabel: 'Optimizando y subiendo...',
+      heroRemoveLabel: 'Quitar foto personalizada',
+      heroHint: 'Formatos JPG, PNG o WebP. La imagen se optimiza en tu navegador antes de subirla.',
+      heroUploadError: 'No se pudo subir la foto. Inténtalo de nuevo.',
+      heroUploadTooBig: 'La foto no puede superar los 20 MB.',
+      heroUploadInvalidType: 'Elige una imagen JPG, PNG o WebP.',
+      heroAdjustTitle: 'Encuadre de la foto',
+      heroAdjustHint:
+        'Arrastra la foto dentro del arco para colocarla a tu gusto y usa el deslizador para acercarla o alejarla.',
+      heroZoomLabel: 'Zoom',
+      heroResetAdjustLabel: 'Centrar y restablecer zoom',
+      previewTitle: 'Vista previa',
+      previewDescription: 'Así se vería la portada y una tarjeta con los cambios seleccionados.',
+      previewEyebrow: 'Nos casamos',
+      previewHeadline: 'Isabel & Javi',
+      previewLead: 'Hay días que se recuerdan toda la vida. Nos encantaría que este fuera uno de ellos.',
+      previewCta: 'Confirmar asistencia',
+      previewSecondaryCta: 'Descubrir el día',
+      previewCardTitle: 'Nuestro gran día',
+      previewCardBody: 'Una muestra de cómo quedan las tarjetas y los botones con esta paleta.',
+      previewPaletteLabel: 'Muestra de colores',
+      saveLabel: 'Guardar aspecto',
+      savingLabel: 'Guardando...',
+      resetLabel: 'Restablecer valores',
+      savedMessage: 'Aspecto actualizado. Ya se ve en la web pública.',
+      errorMessage: 'No se pudo guardar el aspecto. Inténtalo de nuevo.',
+      resetHint: 'Restablecer solo cambia la vista previa; pulsa Guardar aspecto para aplicarlo.',
+    },
+    menus: {
+      title: 'Menús y platos',
+      description:
+        'Gestiona los menús de la boda, sus platos y alérgenos. Los cambios se ven al instante en la web y al confirmar asistencia.',
+      addMenuLabel: 'Añadir menú',
+      emptyTitle: 'Todavía no hay menús',
+      emptyMessage:
+        'Crea el primer menú para que los invitados puedan elegirlo al confirmar su asistencia.',
+      noDishes: 'Este menú aún no tiene platos.',
+      addDishLabel: 'Añadir plato',
+      editMenuLabel: 'Editar menú',
+      deleteMenuLabel: 'Eliminar menú',
+      editDishLabel: 'Editar plato',
+      deleteDishLabel: 'Eliminar plato',
+      moveUpLabel: 'Mover hacia arriba',
+      moveDownLabel: 'Mover hacia abajo',
+      dishCountSingular: '1 plato',
+      dishCountPlural: '{count} platos',
+      menuGuestCountSingular: '1 invitado con este menú',
+      menuGuestCountPlural: '{count} invitados con este menú',
+      deleteMenuConfirm: '¿Eliminar «{nombre}»? También se borrarán todos sus platos.',
+      deleteMenuWithGuestsConfirm:
+        '¿Eliminar «{nombre}»? También se borrarán todos sus platos y los invitados que lo tengan asignado se quedarán sin menú.',
+      deleteDishConfirm: '¿Eliminar «{nombre}» de este menú?',
+      createdMenuMessage: 'Menú añadido.',
+      updatedMenuMessage: 'Menú actualizado.',
+      deletedMenuMessage: 'Menú eliminado.',
+      createdDishMessage: 'Plato añadido.',
+      updatedDishMessage: 'Plato actualizado.',
+      deletedDishMessage: 'Plato eliminado.',
+      actionError: 'No se pudo completar la acción. Inténtalo de nuevo.',
+      categorySuggestions: ['Entrantes', 'Primer plato', 'Plato principal', 'Postre', 'Bebida'],
+      menuForm: {
+        newTitle: 'Nuevo menú',
+        editTitle: 'Editar menú',
+        nameLabel: 'Nombre del menú',
+        namePlaceholder: 'Por ejemplo, Menú adulto',
+        descriptionLabel: 'Descripción',
+        descriptionPlaceholder: 'Por ejemplo, entrantes, plato principal y postre',
+        saveLabel: 'Guardar menú',
+        savingLabel: 'Guardando...',
+      },
+      dishForm: {
+        newTitle: 'Nuevo plato',
+        editTitle: 'Editar plato',
+        menuLabel: 'Menú al que pertenece',
+        menuPlaceholder: 'Elige un menú',
+        nameLabel: 'Nombre del plato',
+        namePlaceholder: 'Por ejemplo, Solomillo con verduras',
+        categoryLabel: 'Momento del menú',
+        categoryPlaceholder: 'Entrantes, plato principal, postre...',
+        categoryHint: 'Opcional. Sirve para agrupar los platos dentro del menú.',
+        descriptionLabel: 'Descripción del plato',
+        descriptionPlaceholder: 'Opcional: ingredientes o detalles',
+        allergensLabel: 'Alérgenos',
+        allergensHint:
+          'Marca los alérgenos que contiene el plato. En la web se mostrarán como iconos con su aviso.',
+        saveLabel: 'Guardar plato',
+        savingLabel: 'Guardando...',
+      },
+      errors: {
+        menuNameRequired: 'Escribe un nombre para el menú.',
+        menuNameDuplicate: 'Ya existe un menú con ese nombre.',
+        menuDescriptionTooLong: 'La descripción del menú no puede superar los 400 caracteres.',
+        dishNameRequired: 'Escribe un nombre para el plato.',
+        dishCategoryTooLong: 'El momento del menú no puede superar los 60 caracteres.',
+        dishDescriptionTooLong: 'La descripción del plato no puede superar los 400 caracteres.',
+        dishMenuRequired: 'Elige el menú al que pertenece el plato.',
+        dishAllergenInvalid: 'Hay un alérgeno no válido seleccionado.',
+        generic: 'No se pudo guardar. Inténtalo de nuevo.',
       },
     },
     songs: {

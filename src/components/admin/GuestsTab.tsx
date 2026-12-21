@@ -27,14 +27,15 @@ import type {
 } from '@/lib/adminGuests'
 import { getMenuLabel } from '@/lib/adminStats'
 import { cn } from '@/lib/cn'
-import type { GuestRowDb } from '@/lib/database.types'
+import type { BusRowDb, GuestRowDb, MenuRowDb } from '@/lib/database.types'
+import { sortMenus } from '@/lib/menus'
 import { formatTemplate } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { ConfirmBar } from '@/components/admin/ConfirmBar'
 import { GuestActions } from '@/components/admin/GuestActions'
 import { GuestForm } from '@/components/admin/GuestForm'
 
-const { admin, rsvp } = weddingConfig
+const { admin } = weddingConfig
 const copy = admin.guests
 
 type Banner = { kind: 'success' | 'error'; text: string }
@@ -44,6 +45,8 @@ type SaveResult = { ok: true } | { ok: false; message: string }
 
 interface GuestsTabProps {
   guests: GuestRowDb[]
+  menus: MenuRowDb[]
+  buses: BusRowDb[]
   onRefresh: () => Promise<void>
 }
 
@@ -70,28 +73,37 @@ function GuestStatusBadge({ attending }: { attending: boolean | null }) {
   )
 }
 
-function BusFlags({ guest }: { guest: GuestRowDb }) {
-  if (guest.attending !== true || (!guest.bus_outbound && !guest.bus_return)) {
+function BusFlags({ guest, buses }: { guest: GuestRowDb; buses: BusRowDb[] }) {
+  if (guest.attending !== true || (!guest.bus_outbound_id && !guest.bus_return_id)) {
     return <span className="text-ink-faint">{admin.pdf.none}</span>
   }
 
+  const outbound = guest.bus_outbound_id
+    ? buses.find((bus) => bus.id === guest.bus_outbound_id)
+    : null
+  const busReturn = guest.bus_return_id
+    ? buses.find((bus) => bus.id === guest.bus_return_id)
+    : null
+
   return (
     <span className="flex flex-wrap gap-1">
-      {guest.bus_outbound ? (
+      {guest.bus_outbound_id ? (
         <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.65rem] font-medium text-accent-strong">
           {copy.busOutboundShort}
+          {outbound ? `: ${outbound.name}` : ''}
         </span>
       ) : null}
-      {guest.bus_return ? (
+      {guest.bus_return_id ? (
         <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[0.65rem] font-medium text-ink">
           {copy.busReturnShort}
+          {busReturn ? `: ${busReturn.name}` : ''}
         </span>
       ) : null}
     </span>
   )
 }
 
-export function GuestsTab({ guests, onRefresh }: GuestsTabProps) {
+export function GuestsTab({ guests, menus, buses, onRefresh }: GuestsTabProps) {
   const [filters, setFilters] = useState<GuestFilters>(DEFAULT_GUEST_FILTERS)
   const [formState, setFormState] = useState<FormState>(null)
   const [banner, setBanner] = useState<Banner | null>(null)
@@ -164,12 +176,17 @@ export function GuestsTab({ guests, onRefresh }: GuestsTabProps) {
       : await supabase.from('guests').insert(payload)
 
     if (result.error) {
+      const message = result.error.message ?? ''
       return {
         ok: false,
         message:
           result.error.code === '23505'
             ? copy.form.errors.duplicatePhone
-            : copy.form.errors.generic,
+            : message.includes('bus_full')
+              ? copy.form.errors.busFull
+              : message.includes('invalid_bus')
+                ? copy.form.errors.invalidBus
+                : copy.form.errors.generic,
       }
     }
 
@@ -265,6 +282,8 @@ export function GuestsTab({ guests, onRefresh }: GuestsTabProps) {
           <GuestForm
             key={formKey ?? 'new'}
             mode={formMode}
+            menus={menus}
+            buses={buses}
             initialValues={formValues}
             onSubmit={saveGuest}
             onCancel={closeForm}
@@ -338,9 +357,9 @@ export function GuestsTab({ guests, onRefresh }: GuestsTabProps) {
                   }
                 >
                   <option value="all">{copy.filterMenuAll}</option>
-                  {rsvp.form.menuOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
+                  {sortMenus(menus).map((menu) => (
+                    <option key={menu.id} value={menu.id}>
+                      {menu.name}
                     </option>
                   ))}
                   <option value="none">{copy.filterMenuNone}</option>
@@ -462,11 +481,11 @@ export function GuestsTab({ guests, onRefresh }: GuestsTabProps) {
                           </td>
                           <td className="px-4 py-3.5 text-ink-soft">
                             {guest.attending === true
-                              ? getMenuLabel(guest.menu_type)
+                              ? getMenuLabel(guest.menu_id, menus)
                               : admin.pdf.none}
                           </td>
                           <td className="px-4 py-3.5">
-                            <BusFlags guest={guest} />
+                            <BusFlags guest={guest} buses={buses} />
                           </td>
                           <td className="px-4 py-3.5">
                             <GuestActions
@@ -507,9 +526,9 @@ export function GuestsTab({ guests, onRefresh }: GuestsTabProps) {
                           {going ? guest.companions : admin.pdf.none}
                         </span>
                         <span className="rounded-full bg-surface-muted px-2.5 py-1">
-                          {going ? getMenuLabel(guest.menu_type) : admin.pdf.noMenu}
+                          {going ? getMenuLabel(guest.menu_id, menus) : admin.pdf.noMenu}
                         </span>
-                        <BusFlags guest={guest} />
+                        <BusFlags guest={guest} buses={buses} />
                         <span className="text-[0.68rem] text-ink-faint">
                           {guest.pin_hash ? copy.pinSetLabel : copy.pinMissingLabel}
                         </span>

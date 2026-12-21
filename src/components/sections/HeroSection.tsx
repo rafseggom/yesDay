@@ -1,6 +1,8 @@
 import { CalendarCheck, ChevronDown } from 'lucide-react'
 import { weddingConfig } from '@/config/weddingConfig'
+import { useAppearance } from '@/hooks/useAppearance'
 import { useCountdown } from '@/hooks/useCountdown'
+import { heroImageCss, heroImageUrlFor } from '@/lib/appearance'
 import { formatLongDate, getWeddingDate } from '@/lib/dates'
 import { SECTION_IDS } from '@/lib/sections'
 
@@ -13,6 +15,8 @@ function pad(value: number): string {
 export function HeroSection() {
   const weddingDate = getWeddingDate()
   const countdown = useCountdown(weddingDate)
+  const appearance = useAppearance()
+  const heroImage = heroImageUrlFor(appearance)
 
   const units = [
     { key: 'days', label: hero.countdown.units.days, value: countdown.days },
@@ -115,11 +119,12 @@ export function HeroSection() {
           />
           <div className="overflow-hidden rounded-t-full rounded-b-card border border-line bg-surface-muted shadow-card">
             <img
-              src={hero.image}
+              src={heroImage}
               alt={hero.imageAlt}
               width={800}
               height={1000}
               fetchPriority="high"
+              style={heroImageCss(appearance)}
               className="aspect-[4/5] h-full w-full object-cover"
             />
           </div>

@@ -4,9 +4,9 @@ import { weddingConfig } from '@/config/weddingConfig'
 import { computeGuestStats, getMenuLabel } from '@/lib/adminStats'
 import { formatDateTime } from '@/lib/dates'
 import { formatTemplate } from '@/lib/format'
-import type { GuestRowDb, SongSuggestionRowDb, TableRowDb } from '@/lib/database.types'
+import type { GuestRowDb, MenuRowDb, SongSuggestionRowDb, TableRowDb } from '@/lib/database.types'
 
-const { admin, couple, site, rsvp, calendar } = weddingConfig
+const { admin, couple, site, calendar } = weddingConfig
 
 type Rgb = [number, number, number]
 
@@ -165,12 +165,12 @@ function guestStatusLabel(guest: GuestRowDb): string {
 }
 
 /** PDF 1: confirmados, menus y alergias destacadas para catering. */
-export async function downloadCateringPdf(guests: GuestRowDb[]): Promise<void> {
+export async function downloadCateringPdf(guests: GuestRowDb[], menus: MenuRowDb[]): Promise<void> {
   const { doc, autoTable } = await createPdfDocument(
     admin.pdf.cateringTitle,
     admin.pdf.cateringDescription,
   )
-  const stats = computeGuestStats(guests)
+  const stats = computeGuestStats(guests, menus)
   const confirmed = guests.filter((guest) => guest.attending === true).sort(sortByName)
 
   let y = drawHeader(doc, admin.pdf.cateringTitle, admin.pdf.cateringDescription)
@@ -180,10 +180,10 @@ export async function downloadCateringPdf(guests: GuestRowDb[]): Promise<void> {
   doc.setTextColor(...OLIVE)
   doc.text(`${admin.pdf.cateringSummaryPeople}: ${stats.confirmedPeople}`, MARGIN, y)
 
-  const menuSummary = rsvp.form.menuOptions
-    .map((option) => `${option.label}: ${stats.menuCounts[option.id]}`)
+  const menuSummary = menus
+    .map((menu) => `${menu.name}: ${stats.menuCounts[menu.id] ?? 0}`)
     .join('   ·   ')
-  drawSummaryLine(doc, menuSummary, y + 5.2)
+  if (menuSummary.length > 0) drawSummaryLine(doc, menuSummary, y + 5.2)
   y += 11
 
   if (confirmed.length === 0) {
@@ -192,7 +192,7 @@ export async function downloadCateringPdf(guests: GuestRowDb[]): Promise<void> {
     const body = confirmed.map((guest) => [
       guest.full_name,
       String(1 + guest.companions),
-      getMenuLabel(guest.menu_type),
+      getMenuLabel(guest.menu_id, menus),
       guest.allergies?.trim() || admin.pdf.noAllergies,
     ])
 
@@ -241,7 +241,7 @@ export async function downloadGuestsPdf(guests: GuestRowDb[]): Promise<void> {
     admin.pdf.guestsTitle,
     admin.pdf.guestsDescription,
   )
-  const stats = computeGuestStats(guests)
+  const stats = computeGuestStats(guests, [])
   const sorted = [...guests].sort(sortByName)
 
   const headerY = drawHeader(doc, admin.pdf.guestsTitle, admin.pdf.guestsDescription)
@@ -262,8 +262,8 @@ export async function downloadGuestsPdf(guests: GuestRowDb[]): Promise<void> {
         guest.email ?? admin.pdf.none,
         guestStatusLabel(guest),
         going ? String(guest.companions) : admin.pdf.none,
-        going ? (guest.bus_outbound ? admin.pdf.yes : admin.pdf.no) : admin.pdf.none,
-        going ? (guest.bus_return ? admin.pdf.yes : admin.pdf.no) : admin.pdf.none,
+        going ? (guest.bus_outbound_id ? admin.pdf.yes : admin.pdf.no) : admin.pdf.none,
+        going ? (guest.bus_return_id ? admin.pdf.yes : admin.pdf.no) : admin.pdf.none,
       ]
     })
 

@@ -1,7 +1,11 @@
 import { CalendarClock, LoaderCircle, LogOut } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
+import type { PublicBusesStatus } from '@/hooks/usePublicBuses'
+import type { PublicBus } from '@/lib/buses'
+import type { MenuRowDb } from '@/lib/database.types'
 import { formatLongDate, getRsvpDeadline } from '@/lib/dates'
+import { fetchMenus } from '@/lib/menus'
 import {
   RsvpApiError,
   clearRsvpSession,
@@ -20,12 +24,38 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
 
 const { rsvp, common } = weddingConfig
 
-export function RsvpSection() {
+interface RsvpSectionProps {
+  buses: PublicBus[]
+  busesStatus: PublicBusesStatus
+  onReloadBuses: () => Promise<void>
+}
+
+export function RsvpSection({ buses, busesStatus, onReloadBuses }: RsvpSectionProps) {
   const sectionRef = useRef<HTMLElement>(null)
   const [restoring, setRestoring] = useState(() => loadRsvpSession() !== null)
   const [session, setSession] = useState<RsvpSession | null>(null)
   const [guest, setGuest] = useState<RsvpGuest | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [menus, setMenus] = useState<MenuRowDb[]>([])
+  const [menusStatus, setMenusStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  const loadMenus = useCallback(async () => {
+    setMenusStatus('loading')
+    try {
+      const list = await fetchMenus()
+      setMenus(list)
+      setMenusStatus('ready')
+    } catch {
+      setMenusStatus('error')
+    }
+  }, [])
+
+  useEffect(() => {
+    // Igual que en el panel: se difiere al siguiente tick para no encadenar
+    // actualizaciones de estado dentro del propio efecto.
+    const initialTimer = window.setTimeout(() => void loadMenus(), 0)
+    return () => window.clearTimeout(initialTimer)
+  }, [loadMenus])
 
   useEffect(() => {
     const stored = loadRsvpSession()
@@ -85,6 +115,12 @@ export function RsvpSection() {
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       sectionRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
     })
+  }
+
+  function handleSaved(updated: RsvpGuest) {
+    setGuest(updated)
+    // Refresca plazas de autobús y menús tras guardar la confirmación.
+    void onReloadBuses()
   }
 
   return (
@@ -150,7 +186,13 @@ export function RsvpSection() {
                   key={guest.id}
                   token={session.token}
                   guest={guest}
-                  onSaved={setGuest}
+                  menus={menus}
+                  menusStatus={menusStatus}
+                  buses={buses}
+                  busesStatus={busesStatus}
+                  onRetryMenus={() => void loadMenus()}
+                  onRetryBuses={() => void onReloadBuses()}
+                  onSaved={handleSaved}
                   onSessionExpired={handleSessionExpired}
                 />
               </div>

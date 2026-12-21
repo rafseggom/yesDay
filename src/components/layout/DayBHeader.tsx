@@ -8,6 +8,7 @@ const { couple, dayB, locations, site, nav } = weddingConfig
 interface DayBHeaderProps {
   tableFinderEnabled: boolean
   galleryEnabled: boolean
+  hasBuses: boolean
 }
 
 interface QuickLinkItem {
@@ -23,7 +24,7 @@ interface QuickLinkItem {
  * Cabecera del Modo Dia B: sustituye a la navegacion habitual por un aviso
  * del evento y accesos rapidos a lo que mas se usa el dia de la boda.
  */
-export function DayBHeader({ tableFinderEnabled, galleryEnabled }: DayBHeaderProps) {
+export function DayBHeader({ tableFinderEnabled, galleryEnabled, hasBuses }: DayBHeaderProps) {
   const items: QuickLinkItem[] = []
 
   for (const link of dayB.quickLinks) {
@@ -34,7 +35,7 @@ export function DayBHeader({ tableFinderEnabled, galleryEnabled }: DayBHeaderPro
         icon: MapPin,
         external: true,
       })
-    } else if (link.id === 'bus') {
+    } else if (link.id === 'bus' && hasBuses) {
       items.push({ ...link, href: `#${SECTION_IDS.faqs}`, icon: Bus })
     } else if (link.id === 'tableFinder' && tableFinderEnabled) {
       items.push({ ...link, href: `#${SECTION_IDS.tableFinder}`, icon: Armchair })

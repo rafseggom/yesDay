@@ -130,7 +130,7 @@ export function SiteHeader() {
           </span>
         </a>
 
-        <nav aria-label={nav.menuLabel} className="hidden items-center gap-6 lg:flex xl:gap-7">
+        <nav aria-label={nav.menuLabel} className="hidden items-center gap-4 lg:flex xl:gap-6">
           {SECTION_LINKS.map((item) => (
             <a
               key={item.id}

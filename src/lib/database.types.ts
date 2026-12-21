@@ -6,11 +6,13 @@
  * `supabase gen types typescript --project-id <id> > src/lib/database.types.ts`).
  */
 
+import type { AllergenCode } from '@/config/weddingConfig'
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type DayBOverride = 'auto' | 'on' | 'off'
 export type TableShape = 'round' | 'rectangular'
-export type MenuTypeDb = 'adult' | 'child' | 'vegan' | 'gluten_free'
+export type BusDirectionDb = 'outbound' | 'return'
 
 // Se usan alias de tipo (no interfaces) para que sean asignables a
 // Record<string, unknown>, requisito de GenericSchema en supabase-js.
@@ -22,6 +24,7 @@ type WeddingConfigRow = {
   day_b_days_before: number
   table_finder_enabled: boolean
   gallery_enabled: boolean
+  appearance: Json
   created_at: string
   updated_at: string
 }
@@ -36,6 +39,52 @@ type TableRow = {
   updated_at: string
 }
 
+type BusRow = {
+  id: string
+  direction: BusDirectionDb
+  name: string
+  origin: string
+  origin_lat: number | null
+  origin_lng: number | null
+  destination: string
+  destination_lat: number | null
+  destination_lng: number | null
+  stops: BusStopDb[]
+  departure_time: string
+  capacity: number
+  position: number
+  created_at: string
+  updated_at: string
+}
+
+type BusStopDb = {
+  name: string
+  address?: string | null
+  lat?: number | null
+  lng?: number | null
+}
+
+type MenuRow = {
+  id: string
+  name: string
+  description: string | null
+  position: number
+  created_at: string
+  updated_at: string
+}
+
+type DishRow = {
+  id: string
+  menu_id: string
+  name: string
+  description: string | null
+  category: string | null
+  position: number
+  allergens: AllergenCode[]
+  created_at: string
+  updated_at: string
+}
+
 type GuestRow = {
   id: string
   full_name: string
@@ -43,10 +92,10 @@ type GuestRow = {
   email: string | null
   attending: boolean | null
   companions: number
-  menu_type: MenuTypeDb | null
+  menu_id: string | null
   allergies: string | null
-  bus_outbound: boolean
-  bus_return: boolean
+  bus_outbound_id: string | null
+  bus_return_id: string | null
   table_id: string | null
   pin_hash: string | null
   pin_set_at: string | null
@@ -117,6 +166,33 @@ export interface Database {
         Row: TableRow
         Insert: Partial<Omit<TableRow, 'name'>> & { name: string }
         Update: Partial<TableRow>
+        Relationships: []
+      }
+      buses: {
+        Row: BusRow
+        Insert: Partial<Omit<BusRow, 'direction' | 'name' | 'origin' | 'destination' | 'departure_time'>> & {
+          direction: BusDirectionDb
+          name: string
+          origin: string
+          destination: string
+          departure_time: string
+        }
+        Update: Partial<BusRow>
+        Relationships: []
+      }
+      menus: {
+        Row: MenuRow
+        Insert: Partial<Omit<MenuRow, 'name'>> & { name: string }
+        Update: Partial<MenuRow>
+        Relationships: []
+      }
+      dishes: {
+        Row: DishRow
+        Insert: Partial<Omit<DishRow, 'menu_id' | 'name'>> & {
+          menu_id: string
+          name: string
+        }
+        Update: Partial<DishRow>
         Relationships: []
       }
       guests: {
@@ -221,6 +297,26 @@ export interface Database {
         Args: { p_song_id: string; p_voter_token: string }
         Returns: { votes_count: number; already_voted: boolean }[]
       }
+      list_public_buses: {
+        Args: Record<string, never>
+        Returns: {
+          bus_id: string
+          direction: BusDirectionDb
+          bus_name: string
+          origin: string
+          origin_lat: number | null
+          origin_lng: number | null
+          destination: string
+          destination_lat: number | null
+          destination_lng: number | null
+          stops: BusStopDb[]
+          departure_time: string
+          capacity: number
+          seats_used: number
+          seats_left: number
+          bus_position: number
+        }[]
+      }
     }
     Enums: { [_ in never]: never }
     CompositeTypes: { [_ in never]: never }
@@ -229,6 +325,10 @@ export interface Database {
 
 export type WeddingConfigRowDb = WeddingConfigRow
 export type TableRowDb = TableRow
+export type BusRowDb = BusRow
+export type BusStopRowDb = BusStopDb
+export type MenuRowDb = MenuRow
+export type DishRowDb = DishRow
 export type GuestRowDb = GuestRow
 export type SongSuggestionRowDb = SongSuggestionRow
 export type TimeCapsuleMessageRowDb = TimeCapsuleMessageRow
