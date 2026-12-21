@@ -333,6 +333,8 @@ export interface WeddingConfig {
     errorLabel: string
     disabledMessage: string
     loadMoreLabel: string
+    photoCountLabel: string
+    photoCountSingularLabel: string
     photoAlt: string
     photosLabel: string
     uploadingProgressLabel: string
@@ -1200,6 +1202,8 @@ export const weddingConfig = {
     errorLabel: 'No se pudieron subir las fotos. Comprueba tu conexión e inténtalo de nuevo.',
     disabledMessage: 'El álbum de fotos se abrirá el día de la boda.',
     loadMoreLabel: 'Ver más fotos',
+    photoCountLabel: 'Mostrando {shown} de {total} fotos',
+    photoCountSingularLabel: 'Mostrando 1 foto',
     photoAlt: 'Foto del álbum colaborativo de la boda',
     photosLabel: 'Fotos del álbum colaborativo',
     uploadingProgressLabel: 'Optimizando y subiendo fotos... {done} de {total}',

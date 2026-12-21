@@ -37,6 +37,11 @@ const MAX_OUTPUT_MB = 1.5
 type GalleryStatus = 'idle' | 'loading' | 'ready' | 'error'
 type Banner = { kind: 'success' | 'info' | 'error'; text: string }
 
+interface GalleryPage {
+  photos: GalleryPhoto[]
+  total: number | null
+}
+
 interface UploadProgress {
   done: number
   total: number
@@ -56,6 +61,7 @@ interface LightboxState {
 export function GallerySection() {
   const [sectionRef, visible] = useIsVisible<HTMLElement>()
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
+  const [totalCount, setTotalCount] = useState<number | null>(null)
   const [status, setStatus] = useState<GalleryStatus>('idle')
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -70,25 +76,28 @@ export function GallerySection() {
   const libraryInputRef = useRef<HTMLInputElement>(null)
 
   const fetchPage = useCallback(
-    async (offset: number, limit: number = GALLERY_PAGE_SIZE): Promise<GalleryPhoto[]> => {
+    async (offset: number, limit: number = GALLERY_PAGE_SIZE): Promise<GalleryPage> => {
       const { supabase } = await import('@/lib/supabase')
       if (!supabase) throw new Error('not_configured')
 
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from('event_photos')
-        .select('id, storage_path, width, height, created_at')
+        .select('id, storage_path, width, height, created_at', { count: 'exact' })
         .order('created_at', { ascending: false })
-          .range(offset, offset + limit - 1)
+        .range(offset, offset + limit - 1)
 
       if (error) throw error
 
-      return (data ?? []).map((row) => ({
-        id: row.id,
-        storagePath: row.storage_path,
-        width: row.width,
-        height: row.height,
-        createdAt: row.created_at,
-      }))
+      return {
+        photos: (data ?? []).map((row) => ({
+          id: row.id,
+          storagePath: row.storage_path,
+          width: row.width,
+          height: row.height,
+          createdAt: row.created_at,
+        })),
+        total: typeof count === 'number' ? count : null,
+      }
     },
     [],
   )
@@ -96,9 +105,10 @@ export function GallerySection() {
   const loadFirstPage = useCallback(async () => {
     setStatus((previous) => (previous === 'ready' ? previous : 'loading'))
     try {
-      const page = await fetchPage(0)
+      const { photos: page, total } = await fetchPage(0)
       setPhotos(page)
-      setHasMore(page.length === GALLERY_PAGE_SIZE)
+      setTotalCount(total)
+      setHasMore(total === null ? page.length === GALLERY_PAGE_SIZE : page.length < total)
       setStatus('ready')
     } catch {
       setStatus('error')
@@ -136,9 +146,12 @@ export function GallerySection() {
     if (loadingMore) return
     setLoadingMore(true)
     try {
-      const page = await fetchPage(photos.length)
+      const offset = photos.length
+      const { photos: page, total } = await fetchPage(offset)
+      const nextLength = offset + page.length
       setPhotos((current) => [...current, ...page])
-      setHasMore(page.length === GALLERY_PAGE_SIZE)
+      setTotalCount(total)
+      setHasMore(total === null ? page.length === GALLERY_PAGE_SIZE : nextLength < total)
     } catch {
       setBanner({ kind: 'error', text: common.error })
     } finally {
@@ -151,7 +164,7 @@ export function GallerySection() {
     const batchSize = 100
     // Tope de seguridad: 5000 fotos.
     for (let offset = 0; offset < 5000; offset += batchSize) {
-      const page = await fetchPage(offset, batchSize)
+      const { photos: page } = await fetchPage(offset, batchSize)
       all.push(...page)
       if (page.length < batchSize) break
     }
@@ -316,6 +329,15 @@ export function GallerySection() {
   const isUploading = uploading !== null
   const isZipRunning = zipRunning || zipProgress !== null
   const isBusy = isUploading || zipRunning
+  const photoCountLabel =
+    totalCount === null
+      ? null
+      : totalCount === 1
+        ? copy.photoCountSingularLabel
+        : formatTemplate(copy.photoCountLabel, {
+            shown: photos.length,
+            total: totalCount,
+          })
 
   return (
     <section
@@ -524,21 +546,32 @@ export function GallerySection() {
                 })}
               </ul>
 
-              {hasMore ? (
-                <div className="mt-6 text-center">
-                  <button
-                    type="button"
-                    className="btn btn-secondary min-h-11"
-                    onClick={() => void handleLoadMore()}
-                    disabled={loadingMore}
-                  >
-                    {loadingMore ? (
-                      <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                    ) : (
-                      <Images className="size-4" aria-hidden />
-                    )}
-                    {copy.loadMoreLabel}
-                  </button>
+              {hasMore || photoCountLabel ? (
+                <div className="mt-6 flex flex-col items-center gap-2.5">
+                  {hasMore ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary min-h-11"
+                      onClick={() => void handleLoadMore()}
+                      disabled={loadingMore}
+                    >
+                      {loadingMore ? (
+                        <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                      ) : (
+                        <Images className="size-4" aria-hidden />
+                      )}
+                      {copy.loadMoreLabel}
+                    </button>
+                  ) : null}
+                  {photoCountLabel ? (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="text-xs leading-relaxed text-ink-soft sm:text-sm"
+                    >
+                      {photoCountLabel}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </>
