@@ -10,15 +10,14 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
+import { cn } from '@/lib/cn'
 import {
-  ADMIN_PHOTOS_PAGE_SIZE,
   buildPhotosZip,
   chunkItems,
   downloadBlobFile,
   getPhotosZipFilename,
-} from '@/lib/adminPhotos'
-import type { ZipProgress } from '@/lib/adminPhotos'
-import { cn } from '@/lib/cn'
+} from '@/lib/photoArchive'
+import type { ZipProgress } from '@/lib/photoArchive'
 import { formatDateTime } from '@/lib/dates'
 import { formatTemplate } from '@/lib/format'
 import { PHOTO_BUCKET, getEventPhotoUrl } from '@/lib/gallery'
@@ -28,6 +27,7 @@ import { ConfirmBar } from '@/components/admin/ConfirmBar'
 
 const { admin, common, gallery: publicGallery } = weddingConfig
 const copy = admin.gallery
+const ADMIN_PHOTOS_PAGE_SIZE = 24
 
 type Notice = { kind: 'success' | 'info' | 'error'; text: string }
 type BusyState = 'zip-all' | 'zip-selected' | 'delete' | null

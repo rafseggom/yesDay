@@ -1,10 +1,12 @@
 import { weddingConfig } from '@/config/weddingConfig'
-import { getEventPhotoUrl } from '@/lib/gallery'
+import {
+  getEventPhotoUrl,
+  getPhotoExtension,
+} from '@/lib/gallery'
 import type { GalleryPhoto } from '@/lib/gallery'
 
 const { calendar } = weddingConfig
 
-export const ADMIN_PHOTOS_PAGE_SIZE = 24
 const ZIP_CONCURRENCY = 4
 const CHUNK_SIZE = 100
 
@@ -21,14 +23,9 @@ export interface ZipResult {
   blob: Blob | null
 }
 
-export function photoExtension(storagePath: string): string {
-  const match = /\.([A-Za-z0-9]+)$/.exec(storagePath)
-  return match ? match[1].toLowerCase() : 'jpg'
-}
-
 /** Nombre legible dentro del ZIP: foto-001.jpg, foto-002.jpg... */
 export function zipEntryName(index: number, photo: GalleryPhoto): string {
-  return `foto-${String(index + 1).padStart(3, '0')}.${photoExtension(photo.storagePath)}`
+  return `foto-${String(index + 1).padStart(3, '0')}.${getPhotoExtension(photo.storagePath)}`
 }
 
 export function getPhotosZipFilename(): string {

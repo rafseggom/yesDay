@@ -1,21 +1,30 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { Camera, ImagePlus, Images, LoaderCircle, RefreshCw, X } from 'lucide-react'
+import { Camera, Download, ImagePlus, Images, LoaderCircle, RefreshCw, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { weddingConfig } from '@/config/weddingConfig'
 import { useIsVisible } from '@/hooks/useIsVisible'
 import { cn } from '@/lib/cn'
+import { formatDateTime } from '@/lib/dates'
 import { formatTemplate } from '@/lib/format'
 import {
   GALLERY_PAGE_SIZE,
   PHOTO_BUCKET,
   createPhotoId,
   extensionForMime,
+  getEventPhotoDownloadUrl,
   getEventPhotoUrl,
+  getPhotoDownloadFilename,
   normalizeImageMime,
   readImageDimensions,
 } from '@/lib/gallery'
 import type { GalleryPhoto } from '@/lib/gallery'
+import {
+  buildPhotosZip,
+  downloadBlobFile,
+  getPhotosZipFilename,
+} from '@/lib/photoArchive'
+import type { ZipProgress } from '@/lib/photoArchive'
 import { SECTION_IDS } from '@/lib/sections'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeading } from '@/components/ui/SectionHeading'
@@ -35,6 +44,7 @@ interface UploadProgress {
 
 interface LightboxState {
   url: string
+  downloadUrl: string
   alt: string
 }
 
@@ -52,30 +62,36 @@ export function GallerySection() {
   const [uploading, setUploading] = useState<UploadProgress | null>(null)
   const [banner, setBanner] = useState<Banner | null>(null)
   const [lightbox, setLightbox] = useState<LightboxState | null>(null)
+  const [zipRunning, setZipRunning] = useState(false)
+  const [zipProgress, setZipProgress] = useState<ZipProgress | null>(null)
+  const [zipBanner, setZipBanner] = useState<Banner | null>(null)
   const requestedRef = useRef(false)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const libraryInputRef = useRef<HTMLInputElement>(null)
 
-  const fetchPage = useCallback(async (offset: number): Promise<GalleryPhoto[]> => {
-    const { supabase } = await import('@/lib/supabase')
-    if (!supabase) throw new Error('not_configured')
+  const fetchPage = useCallback(
+    async (offset: number, limit: number = GALLERY_PAGE_SIZE): Promise<GalleryPhoto[]> => {
+      const { supabase } = await import('@/lib/supabase')
+      if (!supabase) throw new Error('not_configured')
 
-    const { data, error } = await supabase
-      .from('event_photos')
-      .select('id, storage_path, width, height, created_at')
-      .order('created_at', { ascending: false })
-      .range(offset, offset + GALLERY_PAGE_SIZE - 1)
+      const { data, error } = await supabase
+        .from('event_photos')
+        .select('id, storage_path, width, height, created_at')
+        .order('created_at', { ascending: false })
+          .range(offset, offset + limit - 1)
 
-    if (error) throw error
+      if (error) throw error
 
-    return (data ?? []).map((row) => ({
-      id: row.id,
-      storagePath: row.storage_path,
-      width: row.width,
-      height: row.height,
-      createdAt: row.created_at,
-    }))
-  }, [])
+      return (data ?? []).map((row) => ({
+        id: row.id,
+        storagePath: row.storage_path,
+        width: row.width,
+        height: row.height,
+        createdAt: row.created_at,
+      }))
+    },
+    [],
+  )
 
   const loadFirstPage = useCallback(async () => {
     setStatus((previous) => (previous === 'ready' ? previous : 'loading'))
@@ -130,8 +146,64 @@ export function GallerySection() {
     }
   }
 
+  async function fetchAllPhotos(): Promise<GalleryPhoto[]> {
+    const all: GalleryPhoto[] = []
+    const batchSize = 100
+    // Tope de seguridad: 5000 fotos.
+    for (let offset = 0; offset < 5000; offset += batchSize) {
+      const page = await fetchPage(offset, batchSize)
+      all.push(...page)
+      if (page.length < batchSize) break
+    }
+    return all
+  }
+
+  async function handleDownloadAlbum() {
+    if (zipRunning || uploading) return
+
+    setZipRunning(true)
+    setZipProgress(null)
+    setZipBanner(null)
+
+    try {
+      const all = await fetchAllPhotos()
+      if (all.length === 0) {
+        setZipBanner({ kind: 'error', text: copy.zipError })
+        return
+      }
+
+      const result = await buildPhotosZip(all, setZipProgress)
+      if (!result.blob || result.count === 0) {
+        setZipBanner({ kind: 'error', text: copy.zipError })
+        return
+      }
+
+      downloadBlobFile(result.blob, getPhotosZipFilename())
+
+      if (result.failed > 0) {
+        setZipBanner({
+          kind: 'info',
+          text: formatTemplate(copy.zipPartialMessage, {
+            done: result.count,
+            total: result.count + result.failed,
+          }),
+        })
+      } else {
+        setZipBanner({
+          kind: 'success',
+          text: formatTemplate(copy.zipReadyMessage, { count: result.count }),
+        })
+      }
+    } catch {
+      setZipBanner({ kind: 'error', text: copy.zipError })
+    } finally {
+      setZipProgress(null)
+      setZipRunning(false)
+    }
+  }
+
   async function processFiles(files: File[]) {
-    if (uploading || files.length === 0) return
+    if (uploading || zipRunning || files.length === 0) return
     setBanner(null)
 
     if (files.length > copy.maxFilesPerUpload) {
@@ -242,6 +314,8 @@ export function GallerySection() {
   }
 
   const isUploading = uploading !== null
+  const isZipRunning = zipRunning || zipProgress !== null
+  const isBusy = isUploading || zipRunning
 
   return (
     <section
@@ -286,7 +360,7 @@ export function GallerySection() {
                 type="button"
                 className="btn btn-primary min-h-12 flex-1"
                 onClick={() => cameraInputRef.current?.click()}
-                disabled={isUploading}
+                disabled={isBusy}
               >
                 {isUploading ? (
                   <LoaderCircle className="size-4 animate-spin" aria-hidden />
@@ -299,7 +373,7 @@ export function GallerySection() {
                 type="button"
                 className="btn btn-secondary min-h-12 flex-1"
                 onClick={() => libraryInputRef.current?.click()}
-                disabled={isUploading}
+                disabled={isBusy}
               >
                 <ImagePlus className="size-4" aria-hidden />
                 {copy.uploadLabel}
@@ -341,6 +415,62 @@ export function GallerySection() {
         <div className="mx-auto mt-8 max-w-4xl sm:mt-10">
           {photos.length > 0 ? (
             <>
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs leading-relaxed text-ink-soft sm:text-sm">
+                  {copy.downloadAlbumHint}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary min-h-11 shrink-0 px-5"
+                  onClick={() => void handleDownloadAlbum()}
+                  disabled={isZipRunning || isBusy}
+                >
+                  {isZipRunning ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Download className="size-4" aria-hidden />
+                  )}
+                  {copy.downloadAlbumLabel}
+                </button>
+              </div>
+
+              {isZipRunning ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mb-4 flex items-center gap-2.5 rounded-field bg-surface-muted px-4 py-3 text-xs text-ink-soft sm:text-sm"
+                >
+                  <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden />
+                  {zipProgress
+                    ? zipProgress.phase === 'fetching'
+                      ? formatTemplate(copy.zipFetchingLabel, {
+                          done: zipProgress.done,
+                          total: zipProgress.total,
+                        })
+                      : formatTemplate(copy.zipCompressingLabel, {
+                          percent: zipProgress.percent,
+                        })
+                    : copy.zipPreparingLabel}
+                </p>
+              ) : null}
+
+              {zipBanner ? (
+                <p
+                  role={zipBanner.kind === 'error' ? 'alert' : 'status'}
+                  className={cn(
+                    'mb-4 rounded-field border px-4 py-3 text-sm leading-relaxed',
+                    zipBanner.kind === 'success' &&
+                      'border-success/25 bg-success-soft text-ink',
+                    zipBanner.kind === 'info' &&
+                      'border-gold/30 bg-gold-soft/60 text-ink',
+                    zipBanner.kind === 'error' &&
+                      'border-danger/25 bg-danger-soft text-danger',
+                  )}
+                >
+                  {zipBanner.text}
+                </p>
+              ) : null}
+
               <ul
                 aria-label={copy.photosLabel}
                 className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4"
@@ -348,13 +478,24 @@ export function GallerySection() {
                 {photos.map((photo) => {
                   const url = getEventPhotoUrl(photo.storagePath)
                   if (!url) return null
+                  const downloadUrl = getEventPhotoDownloadUrl(
+                    photo.storagePath,
+                    getPhotoDownloadFilename(photo),
+                  )
+                  const photoLabel = formatDateTime(photo.createdAt)
 
                   return (
-                    <li key={photo.id}>
+                    <li key={photo.id} className="relative">
                       <button
                         type="button"
                         className="group relative block aspect-square w-full overflow-hidden rounded-[1.1rem] border border-line bg-surface-muted shadow-soft"
-                        onClick={() => setLightbox({ url, alt: copy.photoAlt })}
+                        onClick={() =>
+                          setLightbox({
+                            url,
+                            downloadUrl: downloadUrl ?? url,
+                            alt: copy.photoAlt,
+                          })
+                        }
                         aria-label={copy.viewPhotoLabel}
                       >
                         <img
@@ -367,6 +508,17 @@ export function GallerySection() {
                           className="size-full object-cover transition-transform duration-500 ease-elegant group-hover:scale-[1.03]"
                         />
                       </button>
+
+                      {downloadUrl ? (
+                        <a
+                          href={downloadUrl}
+                          className="absolute bottom-2.5 right-2.5 flex size-10 items-center justify-center rounded-full bg-surface/95 text-ink-soft shadow-soft transition-colors hover:bg-surface hover:text-accent-strong"
+                          aria-label={`${copy.downloadPhotoLabel}: ${photoLabel}`}
+                          title={copy.downloadPhotoLabel}
+                        >
+                          <Download className="size-4" aria-hidden />
+                        </a>
+                      ) : null}
                     </li>
                   )
                 })}
@@ -456,6 +608,14 @@ export function GallerySection() {
               transition={{ duration: 0.2 }}
               onClick={(event) => event.stopPropagation()}
             />
+            <a
+              href={lightbox.downloadUrl}
+              onClick={(event) => event.stopPropagation()}
+              className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-surface/95 px-5 text-sm font-medium text-ink shadow-card transition-colors hover:bg-surface"
+            >
+              <Download className="size-4" aria-hidden />
+              {copy.downloadPhotoLabel}
+            </a>
           </m.div>
         ) : null}
       </AnimatePresence>
